@@ -3,11 +3,11 @@ package TimeTable
 import (
 	"fmt"
 	"goLogMyTime/common/globals"
-	"goLogMyTime/common/styles"
 	"goLogMyTime/store"
 	"goLogMyTime/types"
 	"goLogMyTime/utils"
 	"strings"
+	"time"
 
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
@@ -39,6 +39,8 @@ func (m *Model) Update(msg tea.Msg) (*Model, tea.Cmd) {
 			m.Store.Ui.ChangeDaysOffset(true)
 		} else if utils.IsLeftClickInBoundsOf(globals.ZonePrevDate, msg) {
 			m.Store.Ui.ChangeDaysOffset(false)
+		} else if utils.IsLeftClickInBoundsOf(globals.ZoneToggleMode, msg) {
+			m.Store.Ui.ToggleTimeTableMode()
 		}
 
 	case tea.KeyPressMsg:
@@ -59,40 +61,51 @@ func (m *Model) Update(msg tea.Msg) (*Model, tea.Cmd) {
 
 func (m *Model) View() tea.View {
 	style := m.Store.Ui.Style
-	dateString, timeTable := m.Store.Task.GetDateAndTimeTable(
-		m.Store.Ui.TodaysDate,
-		m.Store.Ui.TimeTableDaysOffsetFromToday,
-	)
+	timeTable := m.Store.Ui.TimeTable
 
 	var sb strings.Builder
+	sb.WriteString("\n")
+	sb.WriteString(m.Store.Ui.TimeTableWorkTimeSum)
+	sb.WriteString("\n")
 
 	if timeTable != nil {
-		paddedLines := styles.GetPaddedTimeTableLines(timeTable, &m.Store.Task.TaskDefinitionMap)
+		paddedLines := getPaddedTimeTableLines(timeTable)
+		date := m.Store.Ui.TimeTableDate
+		prevDateAligned := time.Date(date.Year(), date.Month(), date.Day(), 10, 0, 0, 0, date.Location())
+		isAlignedMode := m.Store.Ui.TimeTableAlignedMode
+
 		for id, record := range *timeTable {
 			hours, minutes := utils.MinutesToHoursMinutes(record.Minutes)
-			fmt.Fprintf(&sb, "\n%s - %dh %02dmin", paddedLines[id], hours, minutes)
+			if isAlignedMode {
+				startStr := prevDateAligned.Format("15:04")
+				timeDiff := time.Duration(hours)*time.Hour + time.Duration(minutes)*time.Minute
+				prevDateAligned = prevDateAligned.Add(timeDiff)
+				endStr := prevDateAligned.Format("15:04")
+				fmt.Fprintf(&sb, "\n%s - %s - %s", paddedLines[id], startStr, endStr)
+			} else {
+				fmt.Fprintf(&sb, "\n%s - %dh %02dmin", paddedLines[id], hours, minutes)
+			}
 		}
 	}
 
-	ButtonDayBefore := tea.NewView(zone.Mark(
+	toggleLabel := "align to 10"
+	if m.Store.Ui.TimeTableAlignedMode {
+		toggleLabel = "misalign"
+	}
+
+	ToggleMode := zone.Mark(
+		globals.ZoneToggleMode,
+		style.GenericButtonStyle.Render(toggleLabel),
+	)
+
+	ButtonDayBefore := zone.Mark(
 		globals.ZonePrevDate,
-		style.GenericButtonStyle.Render("<< day before"),
-	))
+		style.GenericButtonStyle.Render("<< prev"),
+	)
 
-	ButtonDayAfter := tea.NewView(zone.Mark(
+	ButtonDayAfter := zone.Mark(
 		globals.ZoneNextDate,
-		style.GenericButtonStyle.Render("day after >>"),
-	))
-
-	content := lipgloss.JoinVertical(
-		lipgloss.Right,
-		lipgloss.JoinHorizontal(
-			lipgloss.Bottom,
-			ButtonDayBefore.Content,
-			"   ",
-			ButtonDayAfter.Content,
-		),
-		sb.String(),
+		style.GenericButtonStyle.Render("next >>"),
 	)
 
 	return tea.NewView(zone.Mark(
@@ -101,10 +114,45 @@ func (m *Model) View() tea.View {
 			lipgloss.JoinVertical(
 				lipgloss.Right,
 				style.SectionTitle.Render(
-					lipgloss.Sprintf("Timetable for %s [%s]", dateString, m.Shortcut),
+					lipgloss.Sprintf("Timetable for %s [%s]", m.Store.Ui.TimeTableDateString, m.Shortcut),
 				),
-				content,
+				lipgloss.JoinVertical(
+					lipgloss.Right,
+					lipgloss.JoinHorizontal(
+						lipgloss.Bottom,
+						ToggleMode,
+						"   ",
+						ButtonDayBefore,
+						"  ",
+						ButtonDayAfter,
+					),
+					sb.String(),
+				),
 			),
 		),
 	))
+}
+
+func getPaddedTimeTableLines(tt *types.TimeTable) []string {
+	var maxTicketLength int
+
+	for _, entry := range *tt {
+		maxTicketLength = max(maxTicketLength, len(entry.Ticket))
+	}
+
+	var lines []string
+
+	for _, entry := range *tt {
+		padding := maxTicketLength - len(entry.Ticket)
+
+		var sb strings.Builder
+		sb.WriteString(entry.Info)
+		sb.WriteString(" - ")
+		sb.WriteString(entry.Ticket)
+		sb.WriteString(strings.Repeat(" ", padding))
+
+		lines = append(lines, sb.String())
+	}
+
+	return lines
 }

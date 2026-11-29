@@ -4,8 +4,6 @@ import (
 	"goLogMyTime/common/globals"
 	"goLogMyTime/types"
 	"goLogMyTime/utils"
-	"sort"
-	"time"
 )
 
 type TaskStore struct {
@@ -108,7 +106,7 @@ func (s *TaskStore) TaskStart(ticket string) {
 		utils.Assert(ok, "come on, should have worked now")
 	}
 
-	taskDefinition, ok := s.TaskDefinitionMap[ticket]
+	taskDefinition, ok := s.GetTaskDefinition(ticket)
 	utils.Assert(ok, "missing task def")
 
 	s.TaskRecordsByDateMap[todaysString] = append(
@@ -163,65 +161,6 @@ func (s *TaskStore) TaskFavoriteToggle(ticket types.Ticket) {
 	s.TaskDefinitionMap[ticket] = taskDef
 	s.RootStore.Storage.WriteTaskDefinitionMap(s.TaskDefinitionMap)
 	s.RootStore.Sync()
-}
-
-func (s *TaskStore) GetTimeTable(dateString string) *types.TimeTable {
-	allRecordsAtDate, dateHasRecords := s.TaskRecordsByDateMap[dateString]
-	if !dateHasRecords || len(allRecordsAtDate) == 0 {
-		return nil
-	}
-
-	timetableMap := types.TimeTableMap{}
-
-	for _, taskRecord := range allRecordsAtDate {
-		end := taskRecord.TimestampOfEnd
-
-		if taskRecord.TimestampOfEnd == 0 {
-			end = utils.GetTimestamp()
-		}
-
-		timetableMap[taskRecord.Ticket] += end - taskRecord.TimestampOfStart
-	}
-
-	var timetable types.TimeTable
-
-	// TODO: better way of converting map to array
-	for key, valueMs := range timetableMap {
-		timetable = append(timetable, types.TimeEntry{
-			Ticket:  key,
-			Minutes: int(valueMs / 1000 / 60),
-		})
-	}
-
-	sort.Slice(timetable, func(i, j int) bool {
-		if timetable[i].Minutes != timetable[j].Minutes {
-			return timetable[i].Minutes > timetable[j].Minutes
-		}
-		return timetable[i].Ticket < timetable[j].Ticket
-	})
-
-	return &timetable
-}
-
-func (s *TaskStore) GetTodaysProgress(todaysDate time.Time) float32 {
-	timetable := s.GetTimeTable(utils.DateToString(todaysDate))
-	if timetable == nil {
-		return 0
-	}
-
-	var workTimeMin int
-	for _, entry := range *timetable {
-		workTimeMin += entry.Minutes
-	}
-
-	return float32(float32(workTimeMin) / globals.WORK_DAY_IN_MINUTES)
-}
-
-func (s *TaskStore) GetDateAndTimeTable(todaysDate time.Time, offsetFromToday int) (string, *types.TimeTable) {
-	date1 := todaysDate.AddDate(0, 0, offsetFromToday)
-	dateString := utils.DateToString(date1)
-	timeTable := s.GetTimeTable(dateString)
-	return dateString, timeTable
 }
 
 // Sync time only below

@@ -1,7 +1,6 @@
 package TodaysProgress
 
 import (
-	"fmt"
 	"goLogMyTime/store"
 	"strings"
 
@@ -20,7 +19,7 @@ func (m *Model) Update(msg tea.Msg) (*Model, tea.Cmd) {
 
 func (m *Model) View() tea.View {
 	style := m.Store.Ui.Style
-	progress := m.Store.Task.GetTodaysProgress(m.Store.Ui.TodaysDate)
+	progress := m.Store.Ui.GetTodaysProgress()
 	content := ""
 
 	if progress >= 1 {
@@ -36,7 +35,7 @@ func (m *Model) View() tea.View {
 			lipgloss.JoinVertical(
 				lipgloss.Right,
 				style.SectionTitle.Render(
-					fmt.Sprintf("Days progress: %0.f%%", progress*100),
+					lipgloss.Sprintf("Days progress: %0.f%%", progress*100),
 				),
 				content,
 			),

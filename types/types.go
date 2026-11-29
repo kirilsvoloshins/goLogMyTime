@@ -22,12 +22,18 @@ type TaskRecord struct {
 type TaskRecordsByDateMap map[string]TaskRecords
 type TaskRecords []TaskRecord
 
-type TimeTableMap map[string]int64 // task: minutes
-type TimeEntry struct {
-	Ticket  string
+type TimeMap map[Ticket]TimeMapEntry
+type TimeMapEntry struct {
+	Info   string
+	Ticket Ticket
+	Millis int
+}
+type TimeTable []TimeTableEntry
+type TimeTableEntry struct {
+	Info    string
+	Ticket  Ticket
 	Minutes int
 }
-type TimeTable []TimeEntry
 
 type Settings struct {
 	ThemeIndex int

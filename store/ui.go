@@ -1,25 +1,33 @@
 package store
 
 import (
+	"fmt"
 	"goLogMyTime/common/colors"
 	"goLogMyTime/common/globals"
 	"goLogMyTime/common/styles"
 	"goLogMyTime/types"
 	"goLogMyTime/utils"
+	"sort"
 	"time"
 )
 
 type UiStore struct {
-	ThemeIndex                   int
-	Style                        styles.Style
-	TodaysDate                   time.Time
-	TodaysDateString             string
-	TasksRecentCursor            int
-	TasksFavoriteCursor          int
-	TimeTableDaysOffsetFromToday int
-	InputTitle                   string
-	InputTicket                  string
-	FocusedZone                  types.Zone
+	RootStore            *RootStore
+	ThemeIndex           int
+	Style                styles.Style
+	FocusedZone          types.Zone
+	InputTitle           string
+	InputTicket          string
+	TasksRecentCursor    int
+	TasksFavoriteCursor  int
+	TodaysDate           time.Time
+	TodaysDateString     string
+	TimeTableDateOffset  int
+	TimeTableDate        time.Time
+	TimeTableDateString  string
+	TimeTableAlignedMode bool
+	TimeTable            *types.TimeTable
+	TimeTableWorkTimeSum string
 }
 
 func (s *UiStore) GetZone(next bool) types.Zone {
@@ -92,8 +100,105 @@ func (s *UiStore) DecrementCursor(pCursor *int, numTasks int) bool {
 
 func (s *UiStore) ChangeDaysOffset(increment bool) {
 	if increment {
-		s.TimeTableDaysOffsetFromToday++
+		s.TimeTableDateOffset++
 	} else {
-		s.TimeTableDaysOffsetFromToday--
+		s.TimeTableDateOffset--
 	}
+
+	s.TimeTableDate = s.TodaysDate.AddDate(0, 0, s.TimeTableDateOffset)
+	s.TimeTableDateString = utils.DateToString(s.TimeTableDate)
+	s.TimeTable = s.GetTimeTable(s.TimeTableDate)
+	s.TimeTableWorkTimeSum = s.GetTimetableWorkTimeSum()
+}
+
+func (s *UiStore) ToggleTimeTableMode() {
+	s.TimeTableAlignedMode = !s.TimeTableAlignedMode
+}
+
+func (s *UiStore) GetTodaysProgress() float32 {
+	todaysTimeTable := s.GetTimeTable(s.TodaysDate)
+	return s.getProgressFromTimetable(todaysTimeTable)
+}
+
+func (s *UiStore) GetTimeTable(date time.Time) *types.TimeTable {
+	dateStr := utils.DateToString(date)
+	allRecordsAtDate, dateHasRecords := s.RootStore.Task.TaskRecordsByDateMap[dateStr]
+	if !dateHasRecords || len(allRecordsAtDate) == 0 {
+		return nil
+	}
+
+	timeMap := types.TimeMap{}
+
+	for _, taskRecord := range allRecordsAtDate {
+		ticket := taskRecord.Ticket
+		endTimestamp := taskRecord.TimestampOfEnd
+
+		if taskRecord.TimestampOfEnd == 0 {
+			endTimestamp = utils.GetTimestamp()
+		}
+
+		diffMs := int(endTimestamp - taskRecord.TimestampOfStart)
+
+		_, present := timeMap[ticket]
+		if !present {
+			timeMap[ticket] = types.TimeMapEntry{
+				Info:   taskRecord.Description,
+				Ticket: ticket,
+				Millis: diffMs,
+			}
+		} else {
+			entry := timeMap[ticket]
+			entry.Millis += diffMs
+			timeMap[ticket] = entry
+		}
+	}
+
+	var timetable types.TimeTable
+
+	// TODO: better way of converting map to array
+	for _, timeEntry := range timeMap {
+		timetable = append(timetable, types.TimeTableEntry{
+			Info:    timeEntry.Info,
+			Ticket:  timeEntry.Ticket,
+			Minutes: int(utils.MsToMinutes(timeEntry.Millis)),
+		})
+	}
+
+	sort.Slice(timetable, func(i, j int) bool {
+		if timetable[i].Minutes != timetable[j].Minutes {
+			return timetable[i].Minutes > timetable[j].Minutes
+		}
+		return timetable[i].Ticket < timetable[j].Ticket
+	})
+
+	return &timetable
+}
+
+func (s *UiStore) GetTimetableWorkTimeSum() string {
+	timetable := s.TimeTable
+
+	if timetable == nil {
+		return "no work logged"
+	}
+
+	var workTimeMin int
+	for _, entry := range *timetable {
+		workTimeMin += entry.Minutes
+	}
+
+	hours, minutes := utils.MinutesToHoursMinutes(workTimeMin)
+	return fmt.Sprintf("total - %dh %02dmin", hours, minutes)
+}
+
+func (s *UiStore) getProgressFromTimetable(timetable *types.TimeTable) float32 {
+	if timetable == nil {
+		return 0
+	}
+
+	var workTimeMin int
+	for _, entry := range *timetable {
+		workTimeMin += entry.Minutes
+	}
+
+	return float32(float32(workTimeMin) / globals.WORK_DAY_IN_MINUTES)
 }

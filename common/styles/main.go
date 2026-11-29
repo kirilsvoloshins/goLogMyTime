@@ -3,7 +3,6 @@ package styles
 import (
 	"goLogMyTime/common/colors"
 	"goLogMyTime/types"
-	"goLogMyTime/utils"
 	"image/color"
 	"strings"
 
@@ -160,31 +159,4 @@ func GetTaskInfo(taskDef types.TaskDefinition, padding int) string {
 	sb.WriteString(taskDef.Ticket)
 	sb.WriteString(strings.Repeat(" ", padding+1))
 	return sb.String()
-}
-
-func GetPaddedTimeTableLines(tt *types.TimeTable, taskDefs *types.TaskDefinitionMap) []string {
-	var maxTicketLength int
-
-	for _, entry := range *tt {
-		maxTicketLength = max(maxTicketLength, len(entry.Ticket))
-	}
-
-	var lines []string
-
-	for _, entry := range *tt {
-		taskDef, ok := (*taskDefs)[entry.Ticket]
-		utils.Assert(ok, "timetable record is missing from task defs")
-
-		padding := maxTicketLength - len(entry.Ticket)
-
-		var sb strings.Builder
-		sb.WriteString(taskDef.Info)
-		sb.WriteString(" - ")
-		sb.WriteString(taskDef.Ticket)
-		sb.WriteString(strings.Repeat(" ", padding+1))
-
-		lines = append(lines, sb.String())
-	}
-
-	return lines
 }
