@@ -22,6 +22,7 @@ func New() *RootStore {
 		RootStore: rootStore,
 	}
 	rootStore.Ui = &UiStore{
+		RootStore:   rootStore,
 		ThemeIndex:  rootStore.Storage.ReadSettings().ThemeIndex,
 		FocusedZone: globals.ZoneUnfocused,
 	}
@@ -38,6 +39,7 @@ func (s *RootStore) Sync() {
 	s.Task.TaskDefinitionActive = s.Task.GetTaskDefinitionFromRecord(s.Task.TaskRecordActive)
 	s.Task.TaskDefinitionsFavorite = s.Task.GetTaskDefinitionsFavorite()
 	s.Task.TaskDefinitionsRecent = s.Task.GetTaskDefinitionsRecent()
+
 	todaysDateString := utils.DateToString(s.Ui.TodaysDate)
 	if todaysDateString != s.Ui.TodaysDateString {
 		// FIXME: crashes the app at midnight
@@ -49,4 +51,8 @@ func (s *RootStore) Sync() {
 	s.Ui.TasksRecentCursor = utils.ClampCursor(s.Ui.TasksRecentCursor, len(s.Task.TaskDefinitionsRecent))
 
 	s.Ui.Style = styles.GetStyle(s.Ui.ThemeIndex)
+	s.Ui.TimeTableDate = s.Ui.TodaysDate.AddDate(0, 0, s.Ui.TimeTableDateOffset)
+	s.Ui.TimeTableDateString = utils.DateToString(s.Ui.TimeTableDate)
+	s.Ui.TimeTable = s.Ui.GetTimeTable(s.Ui.TimeTableDate)
+	s.Ui.TimeTableWorkTimeSum = s.Ui.GetTimetableWorkTimeSum()
 }

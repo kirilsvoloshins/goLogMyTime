@@ -18,8 +18,9 @@ const (
 	ZoneTextInputTitle  = "nowdoing-input-title"
 	ZoneTextInputTask   = "nowdoing-input-task"
 	ZoneCreateStartStop = "nowdoing-create-start-stop"
-	ZonePrevDate        = "timetable-dayBefore"
-	ZoneNextDate        = "timetable-dayAfter"
+	ZoneToggleMode      = "timetable-toggle-mode"
+	ZonePrevDate        = "timetable-day-before"
+	ZoneNextDate        = "timetable-day-after"
 )
 
 type InteractiveSection struct {
