@@ -36,11 +36,11 @@ func (m *Model) Update(msg tea.Msg) (*Model, tea.Cmd) {
 
 	case tea.MouseClickMsg:
 		if utils.IsLeftClickInBoundsOf(globals.ZoneNextDate, msg) {
-			m.Store.Ui.ChangeDaysOffset(true)
+			m.Store.Ui.TimeTableChangeDateOffset(true)
 		} else if utils.IsLeftClickInBoundsOf(globals.ZonePrevDate, msg) {
-			m.Store.Ui.ChangeDaysOffset(false)
+			m.Store.Ui.TimeTableChangeDateOffset(false)
 		} else if utils.IsLeftClickInBoundsOf(globals.ZoneToggleMode, msg) {
-			m.Store.Ui.ToggleTimeTableMode()
+			m.Store.Ui.TimeTableToggleAlignmentMode()
 		}
 
 	case tea.KeyPressMsg:
@@ -52,7 +52,7 @@ func (m *Model) Update(msg tea.Msg) (*Model, tea.Cmd) {
 		next := utils.IsTabKeyMsg(msg)
 
 		if prev || next {
-			m.Store.Ui.ChangeDaysOffset(next)
+			m.Store.Ui.TimeTableChangeDateOffset(next)
 		}
 	}
 
@@ -64,15 +64,12 @@ func (m *Model) View() tea.View {
 	timeTable := m.Store.Ui.TimeTable
 
 	var sb strings.Builder
-	sb.WriteString("\n")
-	sb.WriteString(m.Store.Ui.TimeTableWorkTimeSum)
-	sb.WriteString("\n")
 
 	if timeTable != nil {
 		paddedLines := getPaddedTimeTableLines(timeTable)
 		date := m.Store.Ui.TimeTableDate
 		prevDateAligned := time.Date(date.Year(), date.Month(), date.Day(), 10, 0, 0, 0, date.Location())
-		isAlignedMode := m.Store.Ui.TimeTableAlignedMode
+		isAlignedMode := m.Store.Ui.TimeTableAlignmentMode
 
 		for id, record := range *timeTable {
 			hours, minutes := utils.MinutesToHoursMinutes(record.Minutes)
@@ -86,10 +83,14 @@ func (m *Model) View() tea.View {
 				fmt.Fprintf(&sb, "\n%s - %dh %02dmin", paddedLines[id], hours, minutes)
 			}
 		}
+		sb.WriteString("\n")
 	}
 
+	sb.WriteString("\n")
+	sb.WriteString(m.Store.Ui.TimeTableWorkTimeSum)
+
 	toggleLabel := "align to 10"
-	if m.Store.Ui.TimeTableAlignedMode {
+	if m.Store.Ui.TimeTableAlignmentMode {
 		toggleLabel = "misalign"
 	}
 

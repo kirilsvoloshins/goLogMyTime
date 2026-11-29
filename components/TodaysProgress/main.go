@@ -19,7 +19,7 @@ func (m *Model) Update(msg tea.Msg) (*Model, tea.Cmd) {
 
 func (m *Model) View() tea.View {
 	style := m.Store.Ui.Style
-	progress := m.Store.Ui.GetTodaysProgress()
+	progress := m.Store.Ui.TodaysProgress
 	content := ""
 
 	if progress >= 1 {

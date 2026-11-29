@@ -1,6 +1,7 @@
 package store
 
 import (
+	"goLogMyTime/common/colors"
 	"goLogMyTime/common/globals"
 	"goLogMyTime/common/styles"
 	"goLogMyTime/utils"
@@ -15,15 +16,15 @@ type RootStore struct {
 
 func New() *RootStore {
 	rootStore := &RootStore{}
-	rootStore.Storage = &StorageStore{
-		File: InitFileStore(),
-	}
+	rootStore.Storage = InitStorageStore(rootStore, false)
 	rootStore.Task = &TaskStore{
 		RootStore: rootStore,
 	}
+	themeIndex := utils.ClampCursor(rootStore.Storage.ReadSettings().ThemeIndex, len(colors.Palettes))
+
 	rootStore.Ui = &UiStore{
 		RootStore:   rootStore,
-		ThemeIndex:  rootStore.Storage.ReadSettings().ThemeIndex,
+		ThemeIndex:  themeIndex,
 		FocusedZone: globals.ZoneUnfocused,
 	}
 
@@ -33,12 +34,12 @@ func New() *RootStore {
 
 func (s *RootStore) Sync() {
 	s.Ui.TodaysDate = time.Now()
-	s.Task.TaskDefinitionMap = s.Storage.ReadTaskDefinitionMap()
+	s.Task.TaskDefinitionMap = s.Storage.ReadTaskDefMap()
 	s.Task.TaskRecordsByDateMap = s.Storage.ReadTaskRecordsByDateMap()
 	s.Task.TaskRecordActive = s.Task.GetTaskRecordActive()
-	s.Task.TaskDefinitionActive = s.Task.GetTaskDefinitionFromRecord(s.Task.TaskRecordActive)
-	s.Task.TaskDefinitionsFavorite = s.Task.GetTaskDefinitionsFavorite()
-	s.Task.TaskDefinitionsRecent = s.Task.GetTaskDefinitionsRecent()
+	s.Task.TaskDefinitionActive = s.Task.GetTaskDefFromRecord(s.Task.TaskRecordActive)
+	s.Task.TaskDefinitionsFavorite = s.Task.GetTaskDefsFavorite()
+	s.Task.TaskDefinitionsRecent = s.Task.GetTaskDefsRecent()
 
 	todaysDateString := utils.DateToString(s.Ui.TodaysDate)
 	if todaysDateString != s.Ui.TodaysDateString {
@@ -55,4 +56,5 @@ func (s *RootStore) Sync() {
 	s.Ui.TimeTableDateString = utils.DateToString(s.Ui.TimeTableDate)
 	s.Ui.TimeTable = s.Ui.GetTimeTable(s.Ui.TimeTableDate)
 	s.Ui.TimeTableWorkTimeSum = s.Ui.GetTimetableWorkTimeSum()
+	s.Ui.TodaysProgress = s.Ui.GetTodaysProgress()
 }

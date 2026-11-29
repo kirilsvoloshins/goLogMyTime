@@ -12,50 +12,23 @@ import (
 )
 
 type UiStore struct {
-	RootStore            *RootStore
-	ThemeIndex           int
-	Style                styles.Style
-	FocusedZone          types.Zone
-	InputTitle           string
-	InputTicket          string
-	TasksRecentCursor    int
-	TasksFavoriteCursor  int
-	TodaysDate           time.Time
-	TodaysDateString     string
-	TimeTableDateOffset  int
-	TimeTableDate        time.Time
-	TimeTableDateString  string
-	TimeTableAlignedMode bool
-	TimeTable            *types.TimeTable
-	TimeTableWorkTimeSum string
-}
-
-func (s *UiStore) GetZone(next bool) types.Zone {
-	if next {
-		switch s.FocusedZone {
-		case globals.InteractiveSections.NowDoing.Zone:
-			return globals.InteractiveSections.TasksRecent.Zone
-		case globals.InteractiveSections.TasksRecent.Zone:
-			return globals.InteractiveSections.TasksFavorite.Zone
-		case globals.InteractiveSections.TasksFavorite.Zone:
-			return globals.InteractiveSections.TimeTable.Zone
-		case globals.InteractiveSections.TimeTable.Zone:
-			return globals.InteractiveSections.TimeTable.Zone
-		}
-	}
-
-	switch s.FocusedZone {
-	case globals.InteractiveSections.NowDoing.Zone:
-		return globals.InteractiveSections.NowDoing.Zone
-	case globals.InteractiveSections.TasksRecent.Zone:
-		return globals.InteractiveSections.NowDoing.Zone
-	case globals.InteractiveSections.TasksFavorite.Zone:
-		return globals.InteractiveSections.TasksRecent.Zone
-	case globals.InteractiveSections.TimeTable.Zone:
-		return globals.InteractiveSections.TasksFavorite.Zone
-	}
-
-	return globals.InteractiveSections.NowDoing.Zone
+	RootStore              *RootStore
+	ThemeIndex             int
+	Style                  styles.Style
+	FocusedZone            types.Zone
+	InputTitle             string
+	InputTicket            string
+	TasksRecentCursor      int
+	TasksFavoriteCursor    int
+	TodaysDate             time.Time
+	TodaysDateString       string
+	TodaysProgress         float32
+	TimeTableDateOffset    int
+	TimeTableDate          time.Time
+	TimeTableDateString    string
+	TimeTableAlignmentMode bool
+	TimeTable              *types.TimeTable
+	TimeTableWorkTimeSum   string
 }
 
 func (s *UiStore) ChangeThemeIndex(next bool) {
@@ -68,6 +41,9 @@ func (s *UiStore) ChangeThemeIndex(next bool) {
 	cursor := utils.ClampCursor(s.ThemeIndex+step, len(colors.Palettes))
 	s.ThemeIndex = cursor
 	s.Style = styles.GetStyle(s.ThemeIndex)
+	s.RootStore.Storage.WriteSettings(types.Settings{
+		ThemeIndex: cursor,
+	})
 }
 
 func (s *UiStore) IncrementCursor(pCursor *int, numTasks int) bool {
@@ -98,7 +74,29 @@ func (s *UiStore) DecrementCursor(pCursor *int, numTasks int) bool {
 	return true
 }
 
-func (s *UiStore) ChangeDaysOffset(increment bool) {
+func (s *UiStore) GetTodaysProgress() float32 {
+	todaysTimeTable := s.GetTimeTable(s.TodaysDate)
+	return s.getProgressFromTimetable(todaysTimeTable)
+}
+
+func (s *UiStore) getProgressFromTimetable(timetable *types.TimeTable) float32 {
+	if timetable == nil {
+		return 0
+	}
+
+	var workTimeMin int
+	for _, entry := range *timetable {
+		workTimeMin += entry.Minutes
+	}
+
+	return float32(float32(workTimeMin) / globals.WORK_DAY_IN_MINUTES)
+}
+
+func (s *UiStore) TimeTableToggleAlignmentMode() {
+	s.TimeTableAlignmentMode = !s.TimeTableAlignmentMode
+}
+
+func (s *UiStore) TimeTableChangeDateOffset(increment bool) {
 	if increment {
 		s.TimeTableDateOffset++
 	} else {
@@ -109,15 +107,6 @@ func (s *UiStore) ChangeDaysOffset(increment bool) {
 	s.TimeTableDateString = utils.DateToString(s.TimeTableDate)
 	s.TimeTable = s.GetTimeTable(s.TimeTableDate)
 	s.TimeTableWorkTimeSum = s.GetTimetableWorkTimeSum()
-}
-
-func (s *UiStore) ToggleTimeTableMode() {
-	s.TimeTableAlignedMode = !s.TimeTableAlignedMode
-}
-
-func (s *UiStore) GetTodaysProgress() float32 {
-	todaysTimeTable := s.GetTimeTable(s.TodaysDate)
-	return s.getProgressFromTimetable(todaysTimeTable)
 }
 
 func (s *UiStore) GetTimeTable(date time.Time) *types.TimeTable {
@@ -190,15 +179,30 @@ func (s *UiStore) GetTimetableWorkTimeSum() string {
 	return fmt.Sprintf("total - %dh %02dmin", hours, minutes)
 }
 
-func (s *UiStore) getProgressFromTimetable(timetable *types.TimeTable) float32 {
-	if timetable == nil {
-		return 0
+func (s *UiStore) GetZone(next bool) types.Zone {
+	if next {
+		switch s.FocusedZone {
+		case globals.InteractiveSections.NowDoing.Zone:
+			return globals.InteractiveSections.TasksRecent.Zone
+		case globals.InteractiveSections.TasksRecent.Zone:
+			return globals.InteractiveSections.TasksFavorite.Zone
+		case globals.InteractiveSections.TasksFavorite.Zone:
+			return globals.InteractiveSections.TimeTable.Zone
+		case globals.InteractiveSections.TimeTable.Zone:
+			return globals.InteractiveSections.TimeTable.Zone
+		}
 	}
 
-	var workTimeMin int
-	for _, entry := range *timetable {
-		workTimeMin += entry.Minutes
+	switch s.FocusedZone {
+	case globals.InteractiveSections.NowDoing.Zone:
+		return globals.InteractiveSections.NowDoing.Zone
+	case globals.InteractiveSections.TasksRecent.Zone:
+		return globals.InteractiveSections.NowDoing.Zone
+	case globals.InteractiveSections.TasksFavorite.Zone:
+		return globals.InteractiveSections.TasksRecent.Zone
+	case globals.InteractiveSections.TimeTable.Zone:
+		return globals.InteractiveSections.TasksFavorite.Zone
 	}
 
-	return float32(float32(workTimeMin) / globals.WORK_DAY_IN_MINUTES)
+	return globals.InteractiveSections.NowDoing.Zone
 }

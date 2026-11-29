@@ -1,5 +1,7 @@
 .DS_Store
 data/.DS_Store
 data/main.md
+data/settings.json
+data/db.db
 data/taskDefinitions.json
 data/taskRecords.json

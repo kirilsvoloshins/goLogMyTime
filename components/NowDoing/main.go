@@ -67,7 +67,7 @@ func (m *Model) Update(msg tea.Msg) (*Model, tea.Cmd) {
 		}
 
 		if utils.IsEnterKeyMsg(msg) {
-			taskStateChange := m.Store.Task.TaskToggleIfValid(m.Store.Ui.InputTicket, m.Store.Ui.InputTitle)
+			taskStateChange := m.Store.Task.TaskToggleStateIfValid(m.Store.Ui.InputTicket, m.Store.Ui.InputTitle)
 			if taskStateChange == globals.TASK_GOT_STOPPED {
 				cmds = append(cmds, globals.FocusZone(globals.ZoneTextInputTask))
 			}

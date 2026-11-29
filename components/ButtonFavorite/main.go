@@ -19,7 +19,7 @@ func (m *Model) Update(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case tea.MouseClickMsg:
 		if utils.IsLeftClickInBoundsOf(m.getZone(), msg) {
-			m.Store.Task.TaskFavoriteToggle(m.Ticket)
+			m.Store.Task.TaskToggleFavorite(m.Ticket)
 		}
 	}
 
