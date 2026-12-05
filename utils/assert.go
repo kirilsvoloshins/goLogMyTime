@@ -11,3 +11,10 @@ func Assert(condition bool, message string) {
 		os.Exit(2)
 	}
 }
+
+func AssertQuery(err error, query string) {
+	if err != nil {
+		fmt.Printf("failed to execute: %s : %v \n", query, err)
+		os.Exit(2)
+	}
+}

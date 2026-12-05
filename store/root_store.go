@@ -1,0 +1,49 @@
+package store
+
+import (
+	"goLogMyTime/common/colors"
+	"goLogMyTime/common/globals"
+	"goLogMyTime/common/styles"
+	"goLogMyTime/utils"
+	"time"
+)
+
+type RootStore struct {
+	Storage *StorageStore
+	Task    *TaskStore
+	Ui      *UiStore
+}
+
+func New() *RootStore {
+	DROP_FIRST := false
+	rootStore := &RootStore{}
+	rootStore.Storage = InitStorageStore(rootStore, DROP_FIRST)
+	rootStore.Task = &TaskStore{
+		RootStore: rootStore,
+	}
+	themeIndex := utils.ClampCursor(rootStore.Storage.File.ReadSettings().ThemeIndex, len(colors.Palettes))
+
+	rootStore.Ui = &UiStore{
+		RootStore:   rootStore,
+		ThemeIndex:  themeIndex,
+		FocusedZone: globals.ZoneUnfocused,
+	}
+
+	rootStore.Sync()
+	return rootStore
+}
+
+func (s *RootStore) Sync() {
+	s.Ui.TodaysDate = time.Now()
+	s.Task.TaskActiveBox = s.Storage.DB.GetTaskActiveBox()
+
+	s.Task.TaskDefsFavorite = s.Storage.DB.TaskDefsGetFavorite()
+	s.Task.TaskDefsRecent = s.Storage.DB.TaskDefsGetRecent(s.Task.TaskActiveBox)
+
+	s.Ui.TaskRecordsBox = s.Storage.DB.GetTaskRecordsBox(s.Ui.TimeTableDateOffset)
+	s.Ui.TaskRecordsBoxToday = s.Storage.DB.GetTaskRecordsBox(0)
+
+	s.Ui.Style = styles.GetStyle(s.Ui.ThemeIndex)
+	s.Ui.TasksFavoriteCursor = utils.ClampCursor(s.Ui.TasksFavoriteCursor, len(s.Task.TaskDefsFavorite))
+	s.Ui.TasksRecentCursor = utils.ClampCursor(s.Ui.TasksRecentCursor, len(s.Task.TaskDefsRecent))
+}

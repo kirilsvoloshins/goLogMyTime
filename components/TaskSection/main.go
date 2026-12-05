@@ -62,17 +62,13 @@ func (m *Model) Update(msg tea.Msg) (*Model, tea.Cmd) {
 
 			taskDef := (*m.TaskDefs)[*m.Cursor]
 
-			isFavoriteKey := msg.String() == "f"
-
-			if isFavoriteKey {
-				m.Store.Task.TaskFavoriteToggle(taskDef.Ticket)
+			if msg.String() == "f" {
+				m.Store.Task.TaskToggleFavorite(taskDef.Ticket)
 				break
 			}
 
-			isToggleKey := utils.IsEnterKeyMsg(msg) || utils.IsSpaceKeyMsg(msg)
-
-			if isToggleKey {
-				m.Store.Task.TaskToggle(taskDef.Ticket)
+			if utils.IsEnterKeyMsg(msg) || utils.IsSpaceKeyMsg(msg) {
+				m.Store.Task.TaskToggleState(taskDef.Ticket)
 			}
 		}
 	}

@@ -20,7 +20,7 @@ func (m *Model) Update(msg tea.Msg) (*Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.MouseClickMsg:
 		if utils.IsLeftClickInBoundsOf(globals.ZoneCreateStartStop, msg) {
-			taskStateChange := m.Store.Task.TaskToggleIfValid(m.Store.Ui.InputTicket, m.Store.Ui.InputTitle)
+			taskStateChange := m.Store.Task.TaskToggleStateIfValid(m.Store.Ui.InputTicket, m.Store.Ui.InputTitle)
 			if taskStateChange == globals.TASK_GOT_STOPPED {
 				cmd = globals.FocusZone(globals.ZoneTextInputTask)
 			}
@@ -41,8 +41,8 @@ func (m *Model) View() tea.View {
 
 func (m *Model) GetButtonStyle() (string, lipgloss.Style) {
 	ticket := m.Store.Ui.InputTicket
-	_, exists := m.Store.Task.GetTaskDefinition(ticket)
-	if exists {
+	taskDefBox := m.Store.Storage.DB.TaskDefGetBox(ticket)
+	if taskDefBox.IsPresent {
 		if m.Store.Task.IsTaskStarted(ticket) {
 			return "stop", m.Store.Ui.Style.ButtonActive
 		}
