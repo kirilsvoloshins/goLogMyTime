@@ -57,7 +57,7 @@ func (m *Model) Update(msg tea.Msg) (*Model, tea.Cmd) {
 			break
 		}
 
-		if (utils.IsTabKeyMsg(msg) || utils.IsShiftTabKeyMsg(msg)) && !m.hasActiveTask() {
+		if !m.Store.Task.TaskActiveBox.IsActive && (utils.IsTabKeyMsg(msg) || utils.IsShiftTabKeyMsg(msg)) {
 			if m.TextInputTitle.TextInput.Focused() {
 				cmds = append(cmds, globals.FocusZone(globals.ZoneTextInputTask))
 			} else if m.TextInputTask.TextInput.Focused() {
@@ -94,7 +94,7 @@ func (m *Model) View() tea.View {
 	var title string
 	var content string
 
-	if m.hasActiveTask() {
+	if m.Store.Task.TaskActiveBox.IsActive {
 		title = lipgloss.Sprintf("Now doing [%s]", m.Shortcut)
 	} else {
 		title = lipgloss.Sprintf("Start doing [%s]", m.Shortcut)
@@ -119,8 +119,4 @@ func (m *Model) View() tea.View {
 			),
 		),
 	))
-}
-
-func (m *Model) hasActiveTask() bool {
-	return m.Store.Task.TaskRecordActive != nil
 }

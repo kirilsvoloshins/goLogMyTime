@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"log"
 	"os"
 	"time"
 
@@ -121,7 +122,7 @@ func (m *BaseModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 		switch keyString {
 		case "/":
-			if m.store.Task.TaskRecordActive == nil {
+			if !m.store.Task.TaskActiveBox.IsActive {
 				cmds = append(cmds, globals.FocusZone(globals.ZoneTextInputTask))
 			}
 
@@ -152,7 +153,7 @@ func (m *BaseModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 
 			case m.tasksRecent.IsFocused:
-				numTasks := len(m.store.Task.TaskDefinitionsRecent)
+				numTasks := len(m.store.Task.TaskDefsRecent)
 
 				if isUp && !m.store.Ui.DecrementCursor(&m.store.Ui.TasksRecentCursor, numTasks) {
 					cmds = append(cmds, globals.FocusZone(m.store.Ui.GetZone(false)))
@@ -163,7 +164,7 @@ func (m *BaseModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 				}
 
 			case m.tasksFavorite.IsFocused:
-				numTasks := len(m.store.Task.TaskDefinitionsFavorite)
+				numTasks := len(m.store.Task.TaskDefsFavorite)
 
 				if isUp && !m.store.Ui.DecrementCursor(&m.store.Ui.TasksFavoriteCursor, numTasks) {
 					cmds = append(cmds, globals.FocusZone(m.store.Ui.GetZone(false)))
@@ -246,6 +247,11 @@ func main() {
 	zone.NewGlobal()
 
 	rootStore := store.New()
+	defer func() {
+		if err := rootStore.Storage.DB.Close(); err != nil {
+			log.Printf("close db store: %v", err)
+		}
+	}()
 	embeddedMarkdownModel := EmbeddedMarkdown.InitialModel(globals.MARKDOWN_PATH, rootStore)
 
 	app := BaseModel{
@@ -257,7 +263,7 @@ func main() {
 			Shortcut: globals.InteractiveSections.TasksRecent.Shortcut,
 			Title:    "Recent tasks",
 			Cursor:   &rootStore.Ui.TasksRecentCursor,
-			TaskDefs: &rootStore.Task.TaskDefinitionsRecent,
+			TaskDefs: &rootStore.Task.TaskDefsRecent,
 		},
 		tasksFavorite: &TaskSection.Model{
 			Store:    rootStore,
@@ -265,7 +271,7 @@ func main() {
 			Shortcut: globals.InteractiveSections.TasksFavorite.Shortcut,
 			Title:    "Favorite tasks",
 			Cursor:   &rootStore.Ui.TasksFavoriteCursor,
-			TaskDefs: &rootStore.Task.TaskDefinitionsFavorite,
+			TaskDefs: &rootStore.Task.TaskDefsFavorite,
 		},
 		nowDoing: &NowDoing.Model{
 			Store:                 rootStore,

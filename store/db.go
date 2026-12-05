@@ -2,6 +2,7 @@ package store
 
 import (
 	"database/sql"
+	"errors"
 	"goLogMyTime/common/globals"
 	"goLogMyTime/types"
 	"goLogMyTime/utils"
@@ -15,18 +16,32 @@ type DbStore struct {
 	db *sql.DB
 }
 
-func InitDbStore() (s *DbStore) {
-	var query string
+func InitDbStore(DROP_FIRST bool) (s *DbStore) {
 	db, err := sql.Open("sqlite3", FILE_PATH)
-	utils.AssertQuery(err == nil, "failed to start sqlite", err)
+	utils.AssertQuery(err, "failed to start sqlite")
 
-	query = `DROP TABLE taskDefinitions`
-	_, err = db.Exec(query)
-	utils.AssertQuery(err == nil, query, err)
+	taskDefsInit(db, DROP_FIRST)
+	taskRecsInit(db, DROP_FIRST)
 
-	query = `DROP TABLE taskRecords`
-	_, err = db.Exec(query)
-	utils.AssertQuery(err == nil, query, err)
+	return &DbStore{
+		db: db,
+	}
+}
+
+func (s *DbStore) Close() error {
+	return s.db.Close()
+}
+
+func taskDefsInit(db *sql.DB, DROP_FIRST bool) {
+	var query string
+	var err error
+
+	// TODO: make this a launch flag
+	if DROP_FIRST {
+		query = `DROP TABLE IF EXISTS taskDefinitions`
+		_, err = db.Exec(query)
+		utils.AssertQuery(err, query)
+	}
 
 	query = `CREATE TABLE IF NOT EXISTS taskDefinitions (
 				ticket TEXT PRIMARY KEY NOT NULL,
@@ -35,7 +50,124 @@ func InitDbStore() (s *DbStore) {
 				timestampOfLastActivity INTEGER NOT NULL DEFAULT 0
 			);`
 	_, err = db.Exec(query)
-	utils.AssertQuery(err == nil, query, err)
+	utils.AssertQuery(err, query)
+}
+
+func (s *DbStore) TaskDefCreate(ticket string, title string) {
+	query := `INSERT INTO taskDefinitions (ticket, title)
+			  VALUES (?, ?);`
+
+	_, err := s.db.Exec(query, ticket, title)
+	utils.AssertQuery(err, query)
+}
+
+func (s *DbStore) TaskDefGetBox(ticket string) types.TaskDefBox {
+	query := `SELECT title, isFavorite, timestampOfLastActivity
+			  FROM taskDefinitions
+			  WHERE ticket = ?;`
+
+	taskDef := types.TaskDefinition{Ticket: ticket}
+
+	err := s.db.QueryRow(query, ticket).Scan(
+		&taskDef.Info,
+		&taskDef.IsFavorite,
+		&taskDef.TimestampOfLastActivity,
+	)
+
+	isPresent := !errors.Is(err, sql.ErrNoRows)
+
+	return types.TaskDefBox{
+		IsPresent: isPresent,
+		IsNew:     !isPresent,
+		Get: func() types.TaskDefinition {
+			utils.Assert(isPresent, "must also be present")
+			return taskDef
+		},
+	}
+}
+
+func (s *DbStore) TaskDefUpdateActivityTimestamp(ticket types.Ticket) {
+	query := `UPDATE taskDefinitions
+			  SET timestampOfLastActivity = ?
+			  WHERE ticket = ?;`
+	_, err := s.db.Exec(query, utils.GetTimestamp(), ticket)
+	utils.AssertQuery(err, query)
+}
+
+func (s *DbStore) TaskDefToggleFavorite(ticket types.Ticket) {
+	query := `UPDATE taskDefinitions
+			  SET isFavorite = NOT isFavorite
+			  WHERE ticket = ?;`
+	_, err := s.db.Exec(query, ticket)
+	utils.AssertQuery(err, query)
+}
+
+func (s *DbStore) TaskDefsGetRecent(taskActiveBox types.TaskActiveBox) types.TaskDefinitions {
+	taskDefs := types.TaskDefinitions{}
+	ticketActive := ""
+	if taskActiveBox.IsActive {
+		ticketActive = taskActiveBox.GetRecord().Ticket
+	}
+
+	query := `SELECT ticket, title, isFavorite, timestampOfLastActivity
+			  FROM taskDefinitions
+			  WHERE ticket != ?
+			  ORDER BY timestampOfLastActivity DESC
+			  LIMIT 8;`
+
+	rows, err := s.db.Query(query, ticketActive)
+	utils.AssertQuery(err, query)
+	defer rows.Close()
+
+	for rows.Next() {
+		taskDef := types.TaskDefinition{}
+		err := rows.Scan(&taskDef.Ticket, &taskDef.Info, &taskDef.IsFavorite, &taskDef.TimestampOfLastActivity)
+		utils.AssertQuery(err, "rows.Next() on:"+query)
+
+		taskDefs = append(taskDefs, taskDef)
+	}
+
+	utils.AssertQuery(rows.Err(), "rows.Err() on:"+query)
+
+	return taskDefs
+}
+
+func (s *DbStore) TaskDefsGetFavorite() types.TaskDefinitions {
+	taskDefs := types.TaskDefinitions{}
+
+	query := `SELECT ticket, title, timestampOfLastActivity
+			  FROM taskDefinitions
+			  WHERE isFavorite = true
+			  ORDER BY rowid ASC
+			  LIMIT 8;`
+
+	rows, err := s.db.Query(query)
+	utils.AssertQuery(err, query)
+	defer rows.Close()
+
+	for rows.Next() {
+		taskDef := types.TaskDefinition{IsFavorite: true}
+		err := rows.Scan(&taskDef.Ticket, &taskDef.Info, &taskDef.TimestampOfLastActivity)
+		utils.AssertQuery(err, "rows.Next() on:"+query)
+
+		taskDefs = append(taskDefs, taskDef)
+	}
+
+	utils.AssertQuery(rows.Err(), "rows.Err() on:"+query)
+
+	return taskDefs
+}
+
+func taskRecsInit(db *sql.DB, DROP_FIRST bool) {
+	var query string
+	var err error
+
+	// TODO: make this a launch flag
+	if DROP_FIRST {
+		query = `DROP TABLE IF EXISTS taskRecords`
+		_, err = db.Exec(query)
+		utils.AssertQuery(err, query)
+	}
 
 	query = `CREATE TABLE IF NOT EXISTS taskRecords (
 				id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -47,116 +179,62 @@ func InitDbStore() (s *DbStore) {
 				timestampOfEnd INTEGER DEFAULT 0
 			);`
 	_, err = db.Exec(query)
-	utils.AssertQuery(err == nil, query, err)
-
-	return &DbStore{
-		db: db,
-	}
+	utils.AssertQuery(err, query)
 }
 
-func (s *DbStore) ReadTaskDefMap() types.TaskDefinitionMap {
-	query := "SELECT * FROM taskDefinitions"
-	rows, err := s.db.Query(query)
-	utils.AssertQuery(err == nil, query, err)
-
-	taskDefMap := types.TaskDefinitionMap{}
-
-	for rows.Next() {
-		var id int
-		var ticket, info string
-		var isFavorite bool
-		var lastActivity int64
-
-		if err := rows.Scan(&id, &ticket, &info, &isFavorite, &lastActivity); err != nil {
-			utils.Assert(false, "Failed to run: "+query)
-		}
-
-		taskDefMap[ticket] = types.TaskDefinition{
-			Ticket:                  ticket,
-			Info:                    info,
-			IsFavorite:              isFavorite,
-			TimestampOfLastActivity: lastActivity,
-		}
-	}
-
-	if err := rows.Err(); err != nil {
-		utils.Assert(false, "Error during iteration over result of: "+query)
-	}
-
-	return taskDefMap
-}
-
-func (s *DbStore) TaskDefCreate(ticket string, title string) {
-	query := `INSERT INTO taskDefinitions (ticket, title)
-			  VALUES (?, ?);`
-	_, err := s.db.Exec(query, ticket, title)
-	utils.AssertQuery(err == nil, query, err)
-}
-
-func (s *DbStore) TaskFavoriteToggle(ticket types.Ticket) {
-	query := `UPDATE taskDefinitions
-			  SET isFavorite = NOT isFavorite
-			  WHERE ticket = ?;`
-	_, err := s.db.Exec(query, ticket)
-	utils.AssertQuery(err == nil, query, err)
-}
-
-func (s *DbStore) TasksStart(taskDef types.TaskDefinition) {
-	dateString := utils.TodaysString()
+func (s *DbStore) TaskRecCreate(taskDef types.TaskDefinition) {
 	query := `INSERT INTO taskRecords (date, ticket, title, timestampOfStart, isActive)
 		      VALUES (?, ?, ?, ?, ?);`
-	_, err := s.db.Exec(query, dateString, taskDef.Ticket, taskDef.Info, utils.GetTimestamp(), true)
-	utils.AssertQuery(err == nil, query, err)
+
+	_, err := s.db.Exec(query, utils.TodaysString(), taskDef.Ticket, taskDef.Info, utils.GetTimestamp(), true)
+	utils.AssertQuery(err, query)
 }
 
-func (s *DbStore) TasksStopAtDate(dateString string) {
-	query := `UPDATE taskRecords SET isActive = false, timestampOfEnd = ? where isActive = TRUE and date = ?;`
-	_, err := s.db.Exec(query, utils.GetTimestamp(), dateString)
-	utils.AssertQuery(err == nil, query, err)
+func (s *DbStore) TaskRecsStop() {
+	query := `UPDATE taskRecords
+			  SET isActive = false, timestampOfEnd = ?
+			  WHERE isActive = TRUE;`
+	_, err := s.db.Exec(query, utils.GetTimestamp())
+	utils.AssertQuery(err, query)
 }
 
-func (s *DbStore) UpdateLastActivityTimestamp(taskDefMap types.TaskDefinitionMap, ticket string) {
-	query := `UPDATE taskDefinitions
-			  SET timestampOfLastActivity = ?
-			  WHERE ticket = ?;`
-	_, err := s.db.Exec(query, utils.GetTimestamp(), ticket)
-	utils.AssertQuery(err == nil, query, err)
-}
+func (s *DbStore) TaskGetActiveBox() types.TaskActiveBox {
+	query := `SELECT ticket, title, timestampOfStart
+			  FROM taskRecords
+			  WHERE isActive = true AND date = ?;`
 
-// TODO: maybe more reporting can be moved here, so app stores less data?
-func (s *DbStore) ReadTaskRecordsByDateMap() types.TaskRecordsByDateMap {
-	return types.TaskRecordsByDateMap{}
-	// TODO: finish...
-	// query := "SELECT * FROM taskDefinitions;"
-	// rows, err := s.db.Query(query)
-	// utils.AssertQuery(err == nil, query, err)
+	taskRecord := types.TaskRecord{
+		IsActive:       true,
+		TimestampOfEnd: 0,
+	}
+	err := s.db.QueryRow(query, utils.TodaysString()).Scan(
+		&taskRecord.Ticket,
+		&taskRecord.Description,
+		&taskRecord.TimestampOfStart,
+	)
+	isPresent := !errors.Is(err, sql.ErrNoRows)
 
-	// taskDefMap := types.TaskDefinitionMap{}
+	if isPresent {
+		return types.TaskActiveBox{
+			IsActive: isPresent,
+			GetRecord: func() types.TaskRecord {
+				return taskRecord
+			},
+			GetDef: func() types.TaskDefinition {
+				return s.TaskDefGetBox(taskRecord.Ticket).Get()
+			},
+		}
+	}
 
-	// for rows.Next() {
-	// 	var id int
-	// 	var ticket, info string
-	// 	var isFavorite bool
-	// 	var lastActivity int64
-
-	// 	if err := rows.Scan(&id, &ticket, &info, &isFavorite, &lastActivity); err != nil {
-	// 		utils.Assert(false, "Failed to run: "+query)
-	// 	}
-
-	// 	taskDefMap[ticket] = types.TaskDefinition{
-	// 		Ticket:                  ticket,
-	// 		Info:                    info,
-	// 		IsFavorite:              isFavorite,
-	// 		TimestampOfLastActivity: lastActivity,
-	// 	}
-	// }
-
-	// if err := rows.Err(); err != nil {
-	// 	utils.Assert(false, "Error during iteration over result of: "+query)
-	// }
-
-	// return taskDefMap
-
-	// return types.TaskRecordsByDateMap{}
-	// return s.File.ReadTaskRecordsByDateMap()
+	return types.TaskActiveBox{
+		IsActive: isPresent,
+		GetRecord: func() types.TaskRecord {
+			utils.Assert(false, "no record there is")
+			return types.TaskRecord{}
+		},
+		GetDef: func() types.TaskDefinition {
+			utils.Assert(false, "no def there is")
+			return types.TaskDefinition{}
+		},
+	}
 }

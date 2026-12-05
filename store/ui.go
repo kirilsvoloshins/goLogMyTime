@@ -7,7 +7,6 @@ import (
 	"goLogMyTime/common/styles"
 	"goLogMyTime/types"
 	"goLogMyTime/utils"
-	"sort"
 	"time"
 )
 
@@ -41,7 +40,7 @@ func (s *UiStore) ChangeThemeIndex(next bool) {
 	cursor := utils.ClampCursor(s.ThemeIndex+step, len(colors.Palettes))
 	s.ThemeIndex = cursor
 	s.Style = styles.GetStyle(s.ThemeIndex)
-	s.RootStore.Storage.WriteSettings(types.Settings{
+	s.RootStore.Storage.File.WriteSettings(types.Settings{
 		ThemeIndex: cursor,
 	})
 }
@@ -75,7 +74,8 @@ func (s *UiStore) DecrementCursor(pCursor *int, numTasks int) bool {
 }
 
 func (s *UiStore) GetTodaysProgress() float32 {
-	todaysTimeTable := s.GetTimeTable(s.TodaysDate)
+	// todaysTimeTable := s.GetTimeTable(s.TodaysDate)
+	var todaysTimeTable *types.TimeTable
 	return s.getProgressFromTimetable(todaysTimeTable)
 }
 
@@ -105,63 +105,63 @@ func (s *UiStore) TimeTableChangeDateOffset(increment bool) {
 
 	s.TimeTableDate = s.TodaysDate.AddDate(0, 0, s.TimeTableDateOffset)
 	s.TimeTableDateString = utils.DateToString(s.TimeTableDate)
-	s.TimeTable = s.GetTimeTable(s.TimeTableDate)
+	// s.TimeTable = s.GetTimeTable(s.TimeTableDate)
 	s.TimeTableWorkTimeSum = s.GetTimetableWorkTimeSum()
 }
 
-func (s *UiStore) GetTimeTable(date time.Time) *types.TimeTable {
-	dateStr := utils.DateToString(date)
-	allRecordsAtDate, dateHasRecords := s.RootStore.Task.TaskRecordsByDateMap[dateStr]
-	if !dateHasRecords || len(allRecordsAtDate) == 0 {
-		return nil
-	}
+// func (s *UiStore) GetTimeTable(date time.Time) *types.TimeTable {
+// 	dateStr := utils.DateToString(date)
+// 	allRecordsAtDate, dateHasRecords := s.RootStore.Task.TaskRecordsByDateMap[dateStr]
+// 	if !dateHasRecords || len(allRecordsAtDate) == 0 {
+// 		return nil
+// 	}
 
-	timeMap := types.TimeMap{}
+// 	timeMap := types.TimeMap{}
 
-	for _, taskRecord := range allRecordsAtDate {
-		ticket := taskRecord.Ticket
-		endTimestamp := taskRecord.TimestampOfEnd
+// 	for _, taskRecord := range allRecordsAtDate {
+// 		ticket := taskRecord.Ticket
+// 		endTimestamp := taskRecord.TimestampOfEnd
 
-		if taskRecord.TimestampOfEnd == 0 {
-			endTimestamp = utils.GetTimestamp()
-		}
+// 		if taskRecord.TimestampOfEnd == 0 {
+// 			endTimestamp = utils.GetTimestamp()
+// 		}
 
-		diffMs := int(endTimestamp - taskRecord.TimestampOfStart)
+// 		diffMs := int(endTimestamp - taskRecord.TimestampOfStart)
 
-		_, present := timeMap[ticket]
-		if !present {
-			timeMap[ticket] = types.TimeMapEntry{
-				Info:   taskRecord.Description,
-				Ticket: ticket,
-				Millis: diffMs,
-			}
-		} else {
-			entry := timeMap[ticket]
-			entry.Millis += diffMs
-			timeMap[ticket] = entry
-		}
-	}
+// 		_, present := timeMap[ticket]
+// 		if !present {
+// 			timeMap[ticket] = types.TimeMapEntry{
+// 				Info:   taskRecord.Description,
+// 				Ticket: ticket,
+// 				Millis: diffMs,
+// 			}
+// 		} else {
+// 			entry := timeMap[ticket]
+// 			entry.Millis += diffMs
+// 			timeMap[ticket] = entry
+// 		}
+// 	}
 
-	var timetable types.TimeTable
+// 	var timetable types.TimeTable
 
-	// TODO: better way of converting map to array
-	for _, timeEntry := range timeMap {
-		timetable = append(timetable, types.TimeTableEntry{
-			Info:    timeEntry.Info,
-			Ticket:  timeEntry.Ticket,
-			Minutes: int(utils.MsToMinutes(timeEntry.Millis)),
-		})
-	}
+// 	// TODO: better way of converting map to array
+// 	for _, timeEntry := range timeMap {
+// 		timetable = append(timetable, types.TimeTableEntry{
+// 			Info:    timeEntry.Info,
+// 			Ticket:  timeEntry.Ticket,
+// 			Minutes: int(utils.MsToMinutes(timeEntry.Millis)),
+// 		})
+// 	}
 
-	sort.Slice(timetable, func(i, j int) bool {
-		if timetable[i].Minutes != timetable[j].Minutes {
-			return timetable[i].Minutes > timetable[j].Minutes
-		}
-		return timetable[i].Ticket < timetable[j].Ticket
-	})
+// 	sort.Slice(timetable, func(i, j int) bool {
+// 		if timetable[i].Minutes != timetable[j].Minutes {
+// 			return timetable[i].Minutes > timetable[j].Minutes
+// 		}
+// 		return timetable[i].Ticket < timetable[j].Ticket
+// 	})
 
-	return &timetable
-}
+// 	return &timetable
+// }
 
 func (s *UiStore) GetTimetableWorkTimeSum() string {
 	timetable := s.TimeTable

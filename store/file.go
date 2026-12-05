@@ -19,11 +19,9 @@ const CREATE_FAILED = "> create file failed"
 const MARSHAL_FAILED = "> marshal failed"
 const UNMARSHAL_FAILED = "> unmarshal failed"
 
-type FileStore struct {
-	RootStore *RootStore
-}
+type FileStore struct{}
 
-func InitFileStore(rootStore *RootStore) *FileStore {
+func InitFileStore() *FileStore {
 	_, err := os.ReadDir(globals.DATA_DIR)
 	utils.Assert(err == nil, "you have to manually create a './data' directory inside the project")
 
@@ -31,125 +29,7 @@ func InitFileStore(rootStore *RootStore) *FileStore {
 	createTasksFileIfMissing(TASK_RECORDS_PATH)
 	createSettingsFileIfMissing()
 
-	return &FileStore{
-		RootStore: rootStore,
-	}
-}
-
-func (s *FileStore) WriteTaskDefMap(taskDefinitionMap types.TaskDefinitionMap) {
-	formatted, err := json.MarshalIndent(taskDefinitionMap, "", " ")
-	utils.Assert(err == nil, "WriteTaskDefMap"+MARSHAL_FAILED)
-
-	err = os.WriteFile(TASK_DEFINITIONS_PATH, formatted, globals.READ_WRITE_PERM)
-	utils.Assert(err == nil, "WriteTaskDefMap"+WRITE_FAILED)
-}
-
-func (s *FileStore) ReadTaskDefOrThrow(taskDefMap types.TaskDefinitionMap, ticket string) types.TaskDefinition {
-	record, ok := taskDefMap[ticket]
-	utils.Assert(ok, "Task definition missing for "+ticket)
-
-	return record
-}
-
-func (s *FileStore) ReadTaskDefMap() types.TaskDefinitionMap {
-	bytes, err := os.ReadFile(TASK_DEFINITIONS_PATH)
-	utils.Assert(err == nil, "ReadTaskDefMap"+READ_FAILED)
-
-	var taskDefMap types.TaskDefinitionMap
-	err = json.Unmarshal(bytes, &taskDefMap)
-	utils.Assert(err == nil, "ReadTaskDefMap"+UNMARSHAL_FAILED)
-
-	return taskDefMap
-}
-
-func (s *FileStore) TaskDefCreate(ticket string, title string) {
-	taskDefMap := s.RootStore.Task.TaskDefinitionMap
-	taskDefMap[ticket] = types.TaskDefinition{
-		Ticket:                  ticket,
-		Info:                    title,
-		IsFavorite:              false,
-		TimestampOfLastActivity: 0,
-	}
-	s.WriteTaskDefMap(taskDefMap)
-}
-
-func (s *FileStore) TaskStart(taskDef types.TaskDefinition) {
-	dateString := utils.TodaysString()
-
-	var taskRecordsAtDate, dayExists = s.RootStore.Task.TaskRecordsByDateMap[dateString]
-	if !dayExists {
-		taskRecordsAtDate = []types.TaskRecord{}
-	}
-
-	s.RootStore.Task.TaskRecordsByDateMap[dateString] = append(
-		taskRecordsAtDate,
-		types.TaskRecord{
-			Ticket:           taskDef.Ticket,
-			Description:      taskDef.Info,
-			TimestampOfStart: utils.GetTimestamp(),
-			IsActive:         true,
-			TimestampOfEnd:   0,
-		},
-	)
-
-	s.writeTaskRecordsByDateMap(s.RootStore.Task.TaskRecordsByDateMap)
-	s.UpdateLastActivityTimestamp(s.RootStore.Task.TaskDefinitionMap, taskDef.Ticket)
-}
-
-func (s *FileStore) TasksStopAtDate(dateString string) {
-	taskRecordsAtDate, dateHasTasks := s.RootStore.Task.TaskRecordsByDateMap[dateString]
-	if !dateHasTasks {
-		return
-	}
-
-	// TODO: make a util for stopping a record...
-	for i := range taskRecordsAtDate {
-		if taskRecordsAtDate[i].IsActive {
-			taskRecordsAtDate[i].IsActive = false
-			taskRecordsAtDate[i].TimestampOfEnd = utils.GetTimestamp()
-			ticket := taskRecordsAtDate[i].Ticket
-			taskDef, ok := s.RootStore.Task.TaskDefinitionMap[ticket]
-			utils.Assert(ok, "failed to map task record to its definition")
-
-			s.UpdateLastActivityTimestamp(s.RootStore.Task.TaskDefinitionMap, taskDef.Ticket)
-		}
-	}
-
-	s.writeTaskRecordsByDateMap(s.RootStore.Task.TaskRecordsByDateMap)
-}
-
-func (s *FileStore) TaskFavoriteToggle(ticket types.Ticket) {
-	taskDefMap := s.RootStore.Task.TaskDefinitionMap
-	taskDef := s.RootStore.Task.GetTaskDefOrThrow(ticket)
-	taskDef.IsFavorite = !taskDef.IsFavorite
-	taskDefMap[ticket] = taskDef
-	s.WriteTaskDefMap(taskDefMap)
-}
-
-func (s *FileStore) UpdateLastActivityTimestamp(taskDefMap types.TaskDefinitionMap, ticket string) {
-	taskDef := s.ReadTaskDefOrThrow(taskDefMap, ticket)
-	taskDef.TimestampOfLastActivity = utils.GetTimestamp()
-	taskDefMap[ticket] = taskDef
-	s.WriteTaskDefMap(taskDefMap)
-}
-
-func (s *FileStore) ReadTaskRecordsByDateMap() types.TaskRecordsByDateMap {
-	bytes, err := os.ReadFile(TASK_RECORDS_PATH)
-	utils.Assert(err == nil, "ReadTaskRecordsByDateMap"+READ_FAILED)
-
-	var taskRecordsByDateMap types.TaskRecordsByDateMap
-	err = json.Unmarshal(bytes, &taskRecordsByDateMap)
-	utils.Assert(err == nil, "ReadTaskRecordsByDateMap"+UNMARSHAL_FAILED)
-
-	return taskRecordsByDateMap
-}
-
-func (s *FileStore) writeTaskRecordsByDateMap(taskRecordsByDateMap types.TaskRecordsByDateMap) {
-	formatted, err := json.MarshalIndent(taskRecordsByDateMap, "", " ")
-	utils.Assert(err == nil, "WriteTaskRecordsByDateMap"+MARSHAL_FAILED)
-
-	err = os.WriteFile(TASK_RECORDS_PATH, formatted, globals.READ_WRITE_PERM)
-	utils.Assert(err == nil, "WriteTaskRecordsByDateMap"+WRITE_FAILED)
+	return &FileStore{}
 }
 
 func (s *FileStore) ReadSettings() *types.Settings {

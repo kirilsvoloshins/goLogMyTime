@@ -44,25 +44,28 @@ func (m *Model) Update(msg tea.Msg) (*Model, tea.Cmd) {
 	m.TextInput, cmd = m.TextInput.Update(msg)
 	cmds = append(cmds, cmd)
 
-	if m.Store.Task.TaskRecordActive != nil {
-		m.hasActiveTask = true
+	hasActiveTask := m.Store.Task.TaskActiveBox.IsActive
+	if hasActiveTask {
 		m.Blur()
+
+		taskDef := m.Store.Task.TaskActiveBox.GetDef()
 
 		switch m.Zone {
 		case globals.ZoneTextInputTask:
-			*m.StringPtr = m.Store.Task.TaskRecordActive.Ticket
+			*m.StringPtr = taskDef.Ticket
 		case globals.ZoneTextInputTitle:
-			*m.StringPtr = m.Store.Task.TaskDefinitionActive.Info
+			*m.StringPtr = taskDef.Info
 		}
 	} else {
-		if m.hasActiveTask {
+		taskHasBeenStopped := m.hasActiveTask
+		if taskHasBeenStopped {
 			*m.StringPtr = ""
 		} else if m.TextInput.Focused() {
 			*m.StringPtr = strings.TrimPrefix(m.TextInput.Value(), " ")
 		}
 
-		m.hasActiveTask = false
 	}
+	m.hasActiveTask = hasActiveTask
 
 	return m, tea.Batch(cmds...)
 }

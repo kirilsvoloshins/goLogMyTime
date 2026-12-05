@@ -21,6 +21,16 @@ type TaskRecord struct {
 
 type TaskRecordsByDateMap map[string]TaskRecords
 type TaskRecords []TaskRecord
+type TaskActiveBox struct {
+	IsActive  bool
+	GetRecord func() TaskRecord
+	GetDef    func() TaskDefinition
+}
+type TaskDefBox struct {
+	IsPresent bool
+	IsNew     bool
+	Get       func() TaskDefinition
+}
 
 type TimeMap map[Ticket]TimeMapEntry
 type TimeMapEntry struct {

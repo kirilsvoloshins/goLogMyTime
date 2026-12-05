@@ -41,8 +41,8 @@ func (m *Model) View() tea.View {
 
 func (m *Model) GetButtonStyle() (string, lipgloss.Style) {
 	ticket := m.Store.Ui.InputTicket
-	_, exists := m.Store.Task.GetTaskDef(ticket)
-	if exists {
+	taskDefBox := m.Store.Storage.DB.TaskDefGetBox(ticket)
+	if taskDefBox.IsPresent {
 		if m.Store.Task.IsTaskStarted(ticket) {
 			return "stop", m.Store.Ui.Style.ButtonActive
 		}
