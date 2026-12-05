@@ -50,9 +50,5 @@ func (s *RootStore) Sync() {
 	s.Ui.TasksRecentCursor = utils.ClampCursor(s.Ui.TasksRecentCursor, len(s.Task.TaskDefsRecent))
 
 	s.Ui.Style = styles.GetStyle(s.Ui.ThemeIndex)
-	s.Ui.TimeTableDate = s.Ui.TodaysDate.AddDate(0, 0, s.Ui.TimeTableDateOffset)
-	s.Ui.TimeTableDateString = utils.DateToString(s.Ui.TimeTableDate)
-	// s.Ui.TimeTable = s.Ui.GetTimeTable(s.Ui.TimeTableDate)
-	s.Ui.TimeTableWorkTimeSum = s.Ui.GetTimetableWorkTimeSum()
-	s.Ui.TodaysProgress = s.Ui.GetTodaysProgress()
+	s.Ui.TaskRecordsBox = s.Storage.DB.GetTaskRecordsBox(s.Ui.TimeTableDateOffset)
 }

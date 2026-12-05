@@ -1,5 +1,10 @@
 package types
 
+import "time"
+
+type Ticket = string
+type TaskStateChange string
+
 type TaskDefinition struct {
 	Ticket                  string `json:"ticket"`
 	Info                    string `json:"info"`
@@ -9,8 +14,6 @@ type TaskDefinition struct {
 
 type TaskDefinitions []TaskDefinition
 
-type TaskDefinitionMap map[string]TaskDefinition
-
 type TaskRecord struct {
 	Ticket           string `json:"ticket"`
 	Description      string `json:"description"`
@@ -19,17 +22,26 @@ type TaskRecord struct {
 	TimestampOfEnd   int64  `json:"timestampOfEnd"`
 }
 
-type TaskRecordsByDateMap map[string]TaskRecords
-type TaskRecords []TaskRecord
+type TaskDefBox struct {
+	IsPresent bool
+	IsNew     bool
+	Get       func() TaskDefinition
+}
+
 type TaskActiveBox struct {
 	IsActive  bool
 	GetRecord func() TaskRecord
 	GetDef    func() TaskDefinition
 }
-type TaskDefBox struct {
-	IsPresent bool
-	IsNew     bool
-	Get       func() TaskDefinition
+
+type TaskRecordsBox struct {
+	HasRecords          bool
+	TimeTableEntries    TimeTableEntries
+	WorkTimeTotal       string
+	DaysProgressNorm    float32
+	DaysProgressPercent int
+	Date                time.Time
+	DateString          string
 }
 
 type TimeMap map[Ticket]TimeMapEntry
@@ -38,23 +50,22 @@ type TimeMapEntry struct {
 	Ticket Ticket
 	Millis int
 }
-type TimeTable []TimeTableEntry
 type TimeTableEntry struct {
-	Info    string
-	Ticket  Ticket
-	Minutes int
+	Info         string
+	Ticket       Ticket
+	MinutesTotal int
+	Hours        int
+	Minutes      int
+	TimeDiff     time.Duration
 }
+type TimeTableEntries []TimeTableEntry
 
 type Settings struct {
 	ThemeIndex int
 }
-
-type Ticket = string
 
 type SectionShortcut string
 type Zone string
 
 type FocusZoneMsg string
 type BlurZoneMsg string
-
-type TaskStateChange string

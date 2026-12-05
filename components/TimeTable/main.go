@@ -61,37 +61,35 @@ func (m *Model) Update(msg tea.Msg) (*Model, tea.Cmd) {
 
 func (m *Model) View() tea.View {
 	style := m.Store.Ui.Style
-	timeTable := m.Store.Ui.TimeTable
+	recsBox := m.Store.Ui.TaskRecordsBox
 
 	var sb strings.Builder
 
-	if timeTable != nil {
-		paddedLines := getPaddedTimeTableLines(timeTable)
-		date := m.Store.Ui.TimeTableDate
+	if recsBox.HasRecords {
+		paddedLines := getPaddedTimeTableLines(recsBox.TimeTableEntries)
+		date := recsBox.Date
 		prevDateAligned := time.Date(date.Year(), date.Month(), date.Day(), 10, 0, 0, 0, date.Location())
 		isAlignedMode := m.Store.Ui.TimeTableAlignmentMode
 
-		for id, record := range *timeTable {
-			hours, minutes := utils.MinutesToHoursMinutes(record.Minutes)
+		for id, entry := range recsBox.TimeTableEntries {
 			if isAlignedMode {
 				startStr := prevDateAligned.Format("15:04")
-				timeDiff := time.Duration(hours)*time.Hour + time.Duration(minutes)*time.Minute
-				prevDateAligned = prevDateAligned.Add(timeDiff)
+				prevDateAligned = prevDateAligned.Add(entry.TimeDiff)
 				endStr := prevDateAligned.Format("15:04")
 				fmt.Fprintf(&sb, "\n%s - %s - %s", paddedLines[id], startStr, endStr)
 			} else {
-				fmt.Fprintf(&sb, "\n%s - %dh %02dmin", paddedLines[id], hours, minutes)
+				fmt.Fprintf(&sb, "\n%s - %dh %02dmin", paddedLines[id], entry.Hours, entry.Minutes)
 			}
 		}
 		sb.WriteString("\n")
 	}
 
 	sb.WriteString("\n")
-	sb.WriteString(m.Store.Ui.TimeTableWorkTimeSum)
+	sb.WriteString(recsBox.WorkTimeTotal)
 
-	toggleLabel := "align to 10"
+	toggleLabel := "align for report"
 	if m.Store.Ui.TimeTableAlignmentMode {
-		toggleLabel = "misalign"
+		toggleLabel = "show total spent"
 	}
 
 	ToggleMode := zone.Mark(
@@ -115,7 +113,7 @@ func (m *Model) View() tea.View {
 			lipgloss.JoinVertical(
 				lipgloss.Right,
 				style.SectionTitle.Render(
-					lipgloss.Sprintf("Timetable for %s [%s]", m.Store.Ui.TimeTableDateString, m.Shortcut),
+					lipgloss.Sprintf("Timetable for %s [%s]", recsBox.DateString, m.Shortcut),
 				),
 				lipgloss.JoinVertical(
 					lipgloss.Right,
@@ -134,16 +132,16 @@ func (m *Model) View() tea.View {
 	))
 }
 
-func getPaddedTimeTableLines(tt *types.TimeTable) []string {
+func getPaddedTimeTableLines(entries types.TimeTableEntries) []string {
 	var maxTicketLength int
 
-	for _, entry := range *tt {
+	for _, entry := range entries {
 		maxTicketLength = max(maxTicketLength, len(entry.Ticket))
 	}
 
 	var lines []string
 
-	for _, entry := range *tt {
+	for _, entry := range entries {
 		padding := maxTicketLength - len(entry.Ticket)
 
 		var sb strings.Builder

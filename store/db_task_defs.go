@@ -3,36 +3,11 @@ package store
 import (
 	"database/sql"
 	"errors"
-	"goLogMyTime/common/globals"
 	"goLogMyTime/types"
 	"goLogMyTime/utils"
-
-	_ "github.com/mattn/go-sqlite3" // SQLite driver
 )
 
-const FILE_PATH = globals.DATA_DIR + "db.db"
-
-type DbStore struct {
-	db *sql.DB
-}
-
-func InitDbStore(DROP_FIRST bool) (s *DbStore) {
-	db, err := sql.Open("sqlite3", FILE_PATH)
-	utils.AssertQuery(err, "failed to start sqlite")
-
-	taskDefsInit(db, DROP_FIRST)
-	taskRecsInit(db, DROP_FIRST)
-
-	return &DbStore{
-		db: db,
-	}
-}
-
-func (s *DbStore) Close() error {
-	return s.db.Close()
-}
-
-func taskDefsInit(db *sql.DB, DROP_FIRST bool) {
+func TaskDefsInit(db *sql.DB, DROP_FIRST bool) {
 	var query string
 	var err error
 
@@ -156,85 +131,4 @@ func (s *DbStore) TaskDefsGetFavorite() types.TaskDefinitions {
 	utils.AssertQuery(rows.Err(), "rows.Err() on:"+query)
 
 	return taskDefs
-}
-
-func taskRecsInit(db *sql.DB, DROP_FIRST bool) {
-	var query string
-	var err error
-
-	// TODO: make this a launch flag
-	if DROP_FIRST {
-		query = `DROP TABLE IF EXISTS taskRecords`
-		_, err = db.Exec(query)
-		utils.AssertQuery(err, query)
-	}
-
-	query = `CREATE TABLE IF NOT EXISTS taskRecords (
-				id INTEGER PRIMARY KEY AUTOINCREMENT,
-				date STRING NOT NULL,
-				ticket TEXT NOT NULL,
-				title TEXT NOT NULL,
-				timestampOfStart INTEGER NOT NULL,
-				isActive BOOLEAN NOT NULL,
-				timestampOfEnd INTEGER DEFAULT 0
-			);`
-	_, err = db.Exec(query)
-	utils.AssertQuery(err, query)
-}
-
-func (s *DbStore) TaskRecCreate(taskDef types.TaskDefinition) {
-	query := `INSERT INTO taskRecords (date, ticket, title, timestampOfStart, isActive)
-		      VALUES (?, ?, ?, ?, ?);`
-
-	_, err := s.db.Exec(query, utils.TodaysString(), taskDef.Ticket, taskDef.Info, utils.GetTimestamp(), true)
-	utils.AssertQuery(err, query)
-}
-
-func (s *DbStore) TaskRecsStop() {
-	query := `UPDATE taskRecords
-			  SET isActive = false, timestampOfEnd = ?
-			  WHERE isActive = TRUE;`
-	_, err := s.db.Exec(query, utils.GetTimestamp())
-	utils.AssertQuery(err, query)
-}
-
-func (s *DbStore) TaskGetActiveBox() types.TaskActiveBox {
-	query := `SELECT ticket, title, timestampOfStart
-			  FROM taskRecords
-			  WHERE isActive = true AND date = ?;`
-
-	taskRecord := types.TaskRecord{
-		IsActive:       true,
-		TimestampOfEnd: 0,
-	}
-	err := s.db.QueryRow(query, utils.TodaysString()).Scan(
-		&taskRecord.Ticket,
-		&taskRecord.Description,
-		&taskRecord.TimestampOfStart,
-	)
-	isPresent := !errors.Is(err, sql.ErrNoRows)
-
-	if isPresent {
-		return types.TaskActiveBox{
-			IsActive: isPresent,
-			GetRecord: func() types.TaskRecord {
-				return taskRecord
-			},
-			GetDef: func() types.TaskDefinition {
-				return s.TaskDefGetBox(taskRecord.Ticket).Get()
-			},
-		}
-	}
-
-	return types.TaskActiveBox{
-		IsActive: isPresent,
-		GetRecord: func() types.TaskRecord {
-			utils.Assert(false, "no record there is")
-			return types.TaskRecord{}
-		},
-		GetDef: func() types.TaskDefinition {
-			utils.Assert(false, "no def there is")
-			return types.TaskDefinition{}
-		},
-	}
 }
