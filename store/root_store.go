@@ -35,20 +35,15 @@ func New() *RootStore {
 
 func (s *RootStore) Sync() {
 	s.Ui.TodaysDate = time.Now()
-	s.Task.TaskActiveBox = s.Storage.DB.TaskGetActiveBox()
+	s.Task.TaskActiveBox = s.Storage.DB.GetTaskActiveBox()
+
 	s.Task.TaskDefsFavorite = s.Storage.DB.TaskDefsGetFavorite()
 	s.Task.TaskDefsRecent = s.Storage.DB.TaskDefsGetRecent(s.Task.TaskActiveBox)
 
-	todaysDateString := utils.DateToString(s.Ui.TodaysDate)
-	if todaysDateString != s.Ui.TodaysDateString {
-		// FIXME: crashes the app at midnight
-		// s.TasksStop(s.TodaysDateString)
-		s.Ui.TodaysDateString = todaysDateString
-	}
-
-	s.Ui.TasksFavoriteCursor = utils.ClampCursor(s.Ui.TasksFavoriteCursor, len(s.Task.TaskDefsFavorite))
-	s.Ui.TasksRecentCursor = utils.ClampCursor(s.Ui.TasksRecentCursor, len(s.Task.TaskDefsRecent))
+	s.Ui.TaskRecordsBox = s.Storage.DB.GetTaskRecordsBox(s.Ui.TimeTableDateOffset)
+	s.Ui.TaskRecordsBoxToday = s.Storage.DB.GetTaskRecordsBox(0)
 
 	s.Ui.Style = styles.GetStyle(s.Ui.ThemeIndex)
-	s.Ui.TaskRecordsBox = s.Storage.DB.GetTaskRecordsBox(s.Ui.TimeTableDateOffset)
+	s.Ui.TasksFavoriteCursor = utils.ClampCursor(s.Ui.TasksFavoriteCursor, len(s.Task.TaskDefsFavorite))
+	s.Ui.TasksRecentCursor = utils.ClampCursor(s.Ui.TasksRecentCursor, len(s.Task.TaskDefsRecent))
 }

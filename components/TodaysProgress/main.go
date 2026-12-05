@@ -19,7 +19,7 @@ func (m *Model) Update(msg tea.Msg) (*Model, tea.Cmd) {
 
 func (m *Model) View() tea.View {
 	style := m.Store.Ui.Style
-	recsBox := m.Store.Ui.TaskRecordsBox
+	recsBox := m.Store.Ui.TaskRecordsBoxToday
 	content := ""
 
 	if recsBox.DaysProgressNorm >= 1 {
@@ -35,7 +35,7 @@ func (m *Model) View() tea.View {
 			lipgloss.JoinVertical(
 				lipgloss.Right,
 				style.SectionTitle.Render(
-					lipgloss.Sprintf("Days progress: %02d", recsBox.DaysProgressPercent),
+					lipgloss.Sprintf("Days progress: %02d%%", recsBox.DaysProgressPercent),
 				),
 				content,
 			),

@@ -50,7 +50,7 @@ func (s *DbStore) TaskRecsStop() {
 	utils.AssertQuery(err, query)
 }
 
-func (s *DbStore) TaskGetActiveBox() types.TaskActiveBox {
+func (s *DbStore) GetTaskActiveBox() types.TaskActiveBox {
 	query := `SELECT ticket, title, timestampOfStart
 			  FROM taskRecords
 			  WHERE isActive = true AND date = ?;`

@@ -15,15 +15,14 @@ type UiStore struct {
 	Style                  styles.Style
 	FocusedZone            types.Zone
 	TodaysDate             time.Time
-	TodaysDateString       string
 	InputTitle             string
 	InputTicket            string
 	TasksRecentCursor      int
 	TasksFavoriteCursor    int
 	TimeTableDateOffset    int
-	TimeTableDate          time.Time
 	TimeTableAlignmentMode bool
 	TaskRecordsBox         types.TaskRecordsBox
+	TaskRecordsBoxToday    types.TaskRecordsBox
 }
 
 func (s *UiStore) ChangeThemeIndex(next bool) {
@@ -81,7 +80,7 @@ func (s *UiStore) TimeTableChangeDateOffset(increment bool) {
 		s.TimeTableDateOffset--
 	}
 
-	s.TimeTableDate = s.TodaysDate.AddDate(0, 0, s.TimeTableDateOffset)
+	s.RootStore.Sync()
 }
 
 func (s *UiStore) GetZone(next bool) types.Zone {
