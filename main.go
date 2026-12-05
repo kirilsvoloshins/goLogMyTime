@@ -49,32 +49,9 @@ func (m BaseModel) Init() tea.Cmd {
 	return tickToSync()
 }
 
-// var prevTaskActivePtr *types.TaskRecord
-
 func (m *BaseModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	var cmds []tea.Cmd
 	var cmd tea.Cmd
-
-	// m.store.TaskInputState = m.store.Task.GetTaskInputState()
-
-	// taskActivePtr := m.store.Task.GetTaskRecordActive()
-	// if taskActivePtr != prevTaskActivePtr {
-	// 	prevTaskActivePtr = taskActivePtr
-
-	// 	if taskActivePtr != nil {
-	// 		m.store.InputDescription = taskActivePtr.Description
-	// 		m.store.InputTicket = taskActivePtr.Ticket
-	// 	}
-
-	// 	desc := m.store.InputDescription
-	// 	task := m.store.InputTicket
-
-	// 	*m.nowDoing.InputDescription.StringPtr = desc
-	// 	m.nowDoing.InputDescription.TextInput.SetValue(desc)
-
-	// 	*m.nowDoing.InputTask.StringPtr = tas
-	// 	m.nowDoing.InputTask.TextInput.SetValue(task)
-	// }
 
 	switch msg := msg.(type) {
 	case types.FocusZoneMsg:
