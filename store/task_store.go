@@ -3,7 +3,6 @@ package store
 import (
 	"goLogMyTime/common/globals"
 	"goLogMyTime/types"
-	"goLogMyTime/utils"
 	"slices"
 )
 
@@ -14,18 +13,7 @@ type TaskStore struct {
 	TaskDefsFavorite types.TaskDefinitions
 }
 
-func (s *TaskStore) IsTaskValidAndNew(ticket types.Ticket, title string) bool {
-	if len(ticket) == 0 || len(title) == 0 {
-		return false
-	}
-
-	return s.RootStore.Storage.DB.TaskDefGetBox(ticket).IsNew
-}
-
 func (s *TaskStore) TaskCreate(ticket string, title string) {
-	isValidAndNew := s.IsTaskValidAndNew(ticket, title)
-	utils.Assert(isValidAndNew, "New task must have valid and unique 'ticket'")
-
 	s.RootStore.Storage.DB.TaskDefCreate(ticket, title)
 }
 
@@ -73,16 +61,16 @@ func (s *TaskStore) TaskToggleState(ticket string) types.TaskStateChange {
 	return globals.TASK_GOT_STARTED
 }
 
-func (s *TaskStore) TaskToggleStateIfValid(ticket string, title string) types.TaskStateChange {
-	taskDefBox := s.RootStore.Storage.DB.TaskDefGetBox(ticket)
+func (s *TaskStore) TaskToggleStateIfValid() types.TaskStateChange {
+	taskInputBox := s.RootStore.Ui.GetTaskInputBox()
 
-	if taskDefBox.IsPresent {
-		return s.TaskToggleState(taskDefBox.Get().Ticket)
+	if taskInputBox.IsPresent {
+		return s.TaskToggleState(taskInputBox.Ticket)
 	}
 
-	if s.IsTaskValidAndNew(ticket, title) {
-		s.TaskCreate(ticket, title)
-		s.TaskStart(ticket)
+	if taskInputBox.IsValidAndNew {
+		s.TaskCreate(taskInputBox.Ticket, taskInputBox.Title)
+		s.TaskStart(taskInputBox.Ticket)
 		return globals.TASK_GOT_STARTED
 	}
 

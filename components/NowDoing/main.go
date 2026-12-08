@@ -66,11 +66,8 @@ func (m *Model) Update(msg tea.Msg) (*Model, tea.Cmd) {
 			break
 		}
 
-		if utils.IsEnterKeyMsg(msg) {
-			taskStateChange := m.Store.Task.TaskToggleStateIfValid(m.Store.Ui.InputTicket, m.Store.Ui.InputTitle)
-			if taskStateChange == globals.TASK_GOT_STOPPED {
-				cmds = append(cmds, globals.FocusZone(globals.ZoneTextInputTask))
-			}
+		if utils.IsEnterKeyMsg(msg) && m.Store.Task.TaskToggleStateIfValid() == globals.TASK_GOT_STOPPED {
+			cmds = append(cmds, globals.FocusZone(globals.ZoneTextInputTask))
 		}
 	}
 
@@ -89,10 +86,7 @@ func (m *Model) Update(msg tea.Msg) (*Model, tea.Cmd) {
 }
 
 func (m *Model) View() tea.View {
-	style := m.Store.Ui.Style
-
 	var title string
-	var content string
 
 	if m.Store.Task.TaskActiveBox.IsActive {
 		title = lipgloss.Sprintf("Now doing [%s]", m.Shortcut)
@@ -100,22 +94,20 @@ func (m *Model) View() tea.View {
 		title = lipgloss.Sprintf("Start doing [%s]", m.Shortcut)
 	}
 
-	content = lipgloss.JoinVertical(
-		lipgloss.Right,
-		m.TextInputTitle.View().Content,
-		"",
-		m.TextInputTask.View().Content,
-		"",
-		m.ButtonCreateStartStop.View().Content,
-	)
-
 	return tea.NewView(zone.Mark(
 		string(m.Zone),
-		style.GetSectionStyle(m.IsFocused).Width(m.Width).Render(
+		m.Store.Ui.Style.GetSectionStyle(m.IsFocused).Width(m.Width).Render(
 			lipgloss.JoinVertical(
 				lipgloss.Right,
-				style.SectionTitle.Render(title),
-				content,
+				m.Store.Ui.Style.SectionTitle.Render(title),
+				lipgloss.JoinVertical(
+					lipgloss.Right,
+					m.TextInputTitle.View().Content,
+					"",
+					m.TextInputTask.View().Content,
+					"",
+					m.ButtonCreateStartStop.View().Content,
+				),
 			),
 		),
 	))

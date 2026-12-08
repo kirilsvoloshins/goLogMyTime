@@ -1,6 +1,8 @@
 package types
 
-import "time"
+import (
+	"time"
+)
 
 type Ticket = string
 type TaskStateChange string
@@ -20,6 +22,16 @@ type TaskRecord struct {
 	TimestampOfStart int64  `json:"timestampOfStart"`
 	IsActive         bool   `json:"isActive"`
 	TimestampOfEnd   int64  `json:"timestampOfEnd"`
+}
+
+type TaskInputState = string
+
+type TaskInputBox struct {
+	IsPresent     bool
+	IsValidAndNew bool
+	Ticket        string
+	Title         string
+	State         TaskInputState
 }
 
 type TaskDefBox struct {

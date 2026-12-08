@@ -15,6 +15,10 @@ type Model struct {
 	IdPrefix string
 }
 
+func (m *Model) getZone() types.Zone {
+	return types.Zone(m.IdPrefix + m.Ticket)
+}
+
 func (m *Model) Update(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case tea.MouseClickMsg:
@@ -28,23 +32,14 @@ func (m *Model) Update(msg tea.Msg) tea.Cmd {
 
 func (m *Model) View() tea.View {
 	isFavorite := m.Store.Task.IsTaskFavorite(m.Ticket)
-	buttonLabel := m.getLabel(isFavorite)
-	buttonStyle := m.Store.Ui.Style.GetFavoriteButtonStyle(isFavorite)
+	label := "♡"
+	if isFavorite {
+		label = "♥"
+	}
+	style := m.Store.Ui.Style.GetFavoriteButtonStyle(isFavorite)
 
 	return tea.NewView(zone.Mark(
 		string(m.getZone()),
-		buttonStyle.Render(buttonLabel),
+		style.Render(label),
 	))
-}
-
-func (m *Model) getZone() types.Zone {
-	return types.Zone(m.IdPrefix + m.Ticket)
-}
-
-func (m *Model) getLabel(isFavorite bool) string {
-	if isFavorite {
-		return "♥"
-	}
-
-	return "♡"
 }

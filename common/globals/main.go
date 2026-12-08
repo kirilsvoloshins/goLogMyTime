@@ -144,3 +144,10 @@ const (
 	TASK_GOT_STOPPED      types.TaskStateChange = "TASK_GOT_STOPPED"
 	TASK_NOTHING_HAPPENED types.TaskStateChange = "TASK_NOTHING_HAPPENED"
 )
+
+const (
+	TASK_ACTIVE    types.TaskInputState = "TASK_ACTIVE"
+	TASK_INACTIVE  types.TaskInputState = "TASK_INACTIVE"
+	TASK_VALID_NEW types.TaskInputState = "TASK_VALID_NEW"
+	TASK_INVALID   types.TaskInputState = "TASK_INVALID"
+)

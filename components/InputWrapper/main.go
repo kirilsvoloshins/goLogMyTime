@@ -15,7 +15,6 @@ type Model struct {
 	Store         *store.RootStore
 	Zone          types.Zone
 	TextInput     textinput.Model
-	StringPtr     *string
 	hasActiveTask bool
 }
 
@@ -48,22 +47,16 @@ func (m *Model) Update(msg tea.Msg) (*Model, tea.Cmd) {
 	if hasActiveTask {
 		m.Blur()
 
-		taskDef := m.Store.Task.TaskActiveBox.GetDef()
-
-		switch m.Zone {
-		case globals.ZoneTextInputTask:
-			*m.StringPtr = taskDef.Ticket
-		case globals.ZoneTextInputTitle:
-			*m.StringPtr = taskDef.Info
-		}
+		taskDefBox := m.Store.Task.TaskActiveBox.GetDef()
+		m.Store.Ui.SetInputTicket(taskDefBox.Ticket)
+		m.Store.Ui.SetInputTitle(taskDefBox.Info)
 	} else {
-		taskHasBeenStopped := m.hasActiveTask
-		if taskHasBeenStopped {
-			*m.StringPtr = ""
+		if m.hasActiveTask {
+			m.Store.Ui.SetInputTicket("")
+			m.Store.Ui.SetInputTitle("")
 		} else if m.TextInput.Focused() {
-			*m.StringPtr = strings.TrimPrefix(m.TextInput.Value(), " ")
+			m.Store.Ui.SetInputTicket(strings.TrimPrefix(m.TextInput.Value(), " "))
 		}
-
 	}
 	m.hasActiveTask = hasActiveTask
 

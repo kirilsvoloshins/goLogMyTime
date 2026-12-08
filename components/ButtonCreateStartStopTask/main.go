@@ -19,11 +19,9 @@ func (m *Model) Update(msg tea.Msg) (*Model, tea.Cmd) {
 
 	switch msg := msg.(type) {
 	case tea.MouseClickMsg:
-		if utils.IsLeftClickInBoundsOf(globals.ZoneCreateStartStop, msg) {
-			taskStateChange := m.Store.Task.TaskToggleStateIfValid(m.Store.Ui.InputTicket, m.Store.Ui.InputTitle)
-			if taskStateChange == globals.TASK_GOT_STOPPED {
-				cmd = globals.FocusZone(globals.ZoneTextInputTask)
-			}
+		if utils.IsLeftClickInBoundsOf(globals.ZoneCreateStartStop, msg) &&
+			m.Store.Task.TaskToggleStateIfValid() == globals.TASK_GOT_STOPPED {
+			cmd = globals.FocusZone(globals.ZoneTextInputTask)
 		}
 	}
 
@@ -31,26 +29,21 @@ func (m *Model) Update(msg tea.Msg) (*Model, tea.Cmd) {
 }
 
 func (m *Model) View() tea.View {
-	buttonLabel, buttonStyle := m.GetButtonStyle()
+	label, style := m.getButtonStyle()
 
 	return tea.NewView(zone.Mark(
 		globals.ZoneCreateStartStop,
-		buttonStyle.Render(buttonLabel),
+		style.Render(label),
 	))
 }
 
-func (m *Model) GetButtonStyle() (string, lipgloss.Style) {
-	ticket := m.Store.Ui.InputTicket
-	taskDefBox := m.Store.Storage.DB.TaskDefGetBox(ticket)
-	if taskDefBox.IsPresent {
-		if m.Store.Task.IsTaskStarted(ticket) {
-			return "stop", m.Store.Ui.Style.ButtonActive
-		}
+func (m *Model) getButtonStyle() (string, lipgloss.Style) {
+	switch m.Store.Ui.GetTaskInputBox().State {
+	case globals.TASK_ACTIVE:
+		return "stop", m.Store.Ui.Style.ButtonActive
+	case globals.TASK_INACTIVE:
 		return "start", m.Store.Ui.Style.ButtonInactive
-	}
-
-	title := m.Store.Ui.InputTitle
-	if m.Store.Task.IsTaskValidAndNew(ticket, title) {
+	case globals.TASK_VALID_NEW:
 		return "create and start", m.Store.Ui.Style.ButtonInactive
 	}
 

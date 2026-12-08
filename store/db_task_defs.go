@@ -49,11 +49,12 @@ func (s *DbStore) TaskDefGetBox(ticket string) types.TaskDefBox {
 		&taskDef.TimestampOfLastActivity,
 	)
 
-	isPresent := !errors.Is(err, sql.ErrNoRows)
+	isAbsent := errors.Is(err, sql.ErrNoRows)
+	isPresent := err == nil
 
 	return types.TaskDefBox{
 		IsPresent: isPresent,
-		IsNew:     !isPresent,
+		IsNew:     isAbsent,
 		Get: func() types.TaskDefinition {
 			utils.Assert(isPresent, "must also be present")
 			return taskDef

@@ -259,13 +259,11 @@ func main() {
 				Store:     rootStore,
 				Zone:      globals.ZoneTextInputTitle,
 				TextInput: textinput.New(),
-				StringPtr: &rootStore.Ui.InputTitle,
 			},
 			TextInputTask: &InputWrapper.Model{
 				Store:     rootStore,
 				Zone:      globals.ZoneTextInputTask,
 				TextInput: textinput.New(),
-				StringPtr: &rootStore.Ui.InputTicket,
 			},
 		},
 		todaysProgress: &TodaysProgress.Model{Store: rootStore},

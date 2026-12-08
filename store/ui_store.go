@@ -15,14 +15,14 @@ type UiStore struct {
 	Style                  styles.Style
 	FocusedZone            types.Zone
 	TodaysDate             time.Time
-	InputTitle             string
-	InputTicket            string
 	TasksRecentCursor      int
 	TasksFavoriteCursor    int
 	TimeTableDateOffset    int
 	TimeTableAlignmentMode bool
 	TaskRecordsBox         types.TaskRecordsBox
 	TaskRecordsBoxToday    types.TaskRecordsBox
+	InputTitle             string
+	InputTicket            string
 }
 
 func (s *UiStore) ChangeThemeIndex(next bool) {
@@ -38,6 +38,42 @@ func (s *UiStore) ChangeThemeIndex(next bool) {
 	s.RootStore.Storage.File.WriteSettings(types.Settings{
 		ThemeIndex: cursor,
 	})
+}
+
+func (s *UiStore) SetInputTitle(title string) {
+	s.InputTitle = title
+}
+
+func (s *UiStore) SetInputTicket(ticket string) {
+	s.InputTicket = ticket
+}
+
+func (s *UiStore) GetTaskInputBox() types.TaskInputBox {
+	ticket := s.InputTicket
+	title := s.InputTitle
+	taskDefBox := s.RootStore.Storage.DB.TaskDefGetBox(ticket)
+	isValidInput := utils.IsTaskValid(ticket, title)
+	state := globals.TASK_INVALID
+
+	if taskDefBox.IsPresent {
+		s.SetInputTitle(taskDefBox.Get().Info)
+
+		if s.RootStore.Task.IsTaskStarted(ticket) {
+			state = globals.TASK_ACTIVE
+		} else {
+			state = globals.TASK_INACTIVE
+		}
+	} else if utils.IsTaskValid(ticket, s.InputTitle) && s.RootStore.Storage.DB.TaskDefGetBox(ticket).IsNew {
+		state = globals.TASK_VALID_NEW
+	}
+
+	return types.TaskInputBox{
+		IsPresent:     taskDefBox.IsPresent,
+		IsValidAndNew: isValidInput && taskDefBox.IsNew,
+		Ticket:        ticket,
+		Title:         title,
+		State:         state,
+	}
 }
 
 func (s *UiStore) IncrementCursor(pCursor *int, numTasks int) bool {

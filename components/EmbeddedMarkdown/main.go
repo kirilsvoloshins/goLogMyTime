@@ -62,7 +62,8 @@ func (m *Model) Update(msg tea.Msg) (*Model, tea.Cmd) {
 	switch msg := msg.(type) {
 
 	case tea.WindowSizeMsg:
-		m.Textarea.SetHeight(msg.Height - 4)
+		// FIXME: don't use constants - use measurements
+		m.Textarea.SetHeight(msg.Height - 5)
 		m.Textarea.SetWidth(m.Width - 2)
 
 	case types.FocusZoneMsg:

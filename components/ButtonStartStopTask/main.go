@@ -15,10 +15,14 @@ type Model struct {
 	IdPrefix string
 }
 
+func (m *Model) getZone() types.Zone {
+	return types.Zone(m.IdPrefix + m.Ticket)
+}
+
 func (m *Model) Update(msg tea.Msg) tea.Cmd {
 	switch msg := msg.(type) {
 	case tea.MouseClickMsg:
-		if utils.IsLeftClickInBoundsOf(m.getButtonZone(), msg) {
+		if utils.IsLeftClickInBoundsOf(m.getZone(), msg) {
 			m.Store.Task.TaskToggleState(m.Ticket)
 		}
 	}
@@ -28,24 +32,14 @@ func (m *Model) Update(msg tea.Msg) tea.Cmd {
 
 func (m *Model) View() tea.View {
 	isActive := m.Store.Task.IsTaskStarted(m.Ticket)
-	s := m.Store.Ui.Style.GetStartStopButtonStyle(isActive)
+	label := "start"
+	if isActive {
+		label = "stop"
+	}
+	style := m.Store.Ui.Style.GetStartStopButtonStyle(isActive)
 
 	return tea.NewView(zone.Mark(
-		string(m.getButtonZone()),
-		s.Render(
-			m.getButtonLabel(isActive),
-		),
+		string(m.getZone()),
+		style.Render(label),
 	))
-}
-
-func (m *Model) getButtonZone() types.Zone {
-	return types.Zone(m.IdPrefix + m.Ticket)
-}
-
-func (m *Model) getButtonLabel(active bool) string {
-	if active {
-		return "stop"
-	}
-
-	return "start"
 }
